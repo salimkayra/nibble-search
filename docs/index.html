@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nibble Search — Safe Desktop Coding Browser</title>
+  <meta name="description" content="Documentation and offline HTML, CSS, JavaScript, and Python coding reference for Nibble Search by NibbleStudios.dev.">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-row">
+      <a class="brand" href="#top">
+        <span class="brand-mark" aria-hidden="true">NS</span>
+        <span>Nibble Search</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="#features">Features</a>
+        <a href="#guides">Coding Guides</a>
+        <a href="#security">IT &amp; Security</a>
+        <a href="#setup">Setup</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="container">
+        <span class="hero-badge">Powered by NibbleStudios.dev</span>
+        <h1>A Safe Desktop Browser for Young Coders</h1>
+        <p class="hero-subtitle">
+          Nibble Search is an open-source Python (PySide6 / Qt WebEngine) desktop browser
+          with local Safety Shield filtering, per-account policies, and a 100% offline
+          Coding Helper &amp; Project Editor.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#guides">Browse Offline Coding Guides</a>
+          <a class="btn" href="#setup">Setup &amp; Developer Docs</a>
+          <a class="btn" href="#security">IT Review Checklist</a>
+        </div>
+        <div class="notice-banner" role="note">
+          <strong>Documentation &amp; Reference Site:</strong> This static GitHub Pages site
+          documents the Nibble Search project and lets you browse its built-in coding guides.
+          It does not launch a remote browser, embed external sites in frames, or provide
+          alternative download bundles. On school or managed devices, request review and
+          approval from your teacher or IT administrator.
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="features">
+      <div class="container">
+        <div class="section-header">
+          <p class="section-eyebrow">Overview</p>
+          <h2>Core Capabilities</h2>
+          <p>
+            Designed for supervised coding practice at home or in approved classrooms,
+            separating pure-Python safety logic from a native Qt WebEngine desktop window.
+          </p>
+        </div>
+        <div class="grid-3">
+          <article class="card">
+            <span class="card-tag">DESKTOP UI</span>
+            <h3>Native Multi-Tab WebEngine</h3>
+            <p>
+              Renders approved sites (such as Wikipedia, MDN Web Docs, W3Schools, Python.org,
+              Scratch, and Khan Academy) as standard top-level documents instead of inside
+              HTML iframes, keeping interactive editors working naturally.
+            </p>
+          </article>
+          <article class="card">
+            <span class="card-tag">SAFETY SHIELD</span>
+            <h3>Local Navigation Filtering</h3>
+            <p>
+              Checks address-bar entries, searches, clicked links, redirects, back/forward
+              history, and new tabs against domain blocklists, word-boundary keywords, and
+              optional Strict Allowlist-Only mode.
+            </p>
+          </article>
+          <article class="card">
+            <span class="card-tag sky">SAFESEARCH</span>
+            <h3>Strict Search Enforcement</h3>
+            <p>
+              Automatically applies strict SafeSearch parameters on Google
+              (<code>safe=active</code>), DuckDuckGo (<code>kp=1</code>), and Bing
+              (<code>adlt=strict</code>), plus blocks non-web schemes such as
+              <code>file://</code> and <code>javascript:</code>.
+            </p>
+          </article>
+          <article class="card">
+            <span class="card-tag amber">ACCOUNTS</span>
+            <h3>Per-Account Policy Overrides</h3>
+            <p>
+              Supports a first-run Admin setup flow, standard student accounts, global
+              defaults, and per-account or Guest overrides with one-click reset to global
+              rules.
+            </p>
+          </article>
+          <article class="card">
+            <span class="card-tag">OFFLINE TUTOR</span>
+            <h3>Built-In Coding Helper</h3>
+            <p>
+              Zero API keys and zero external network calls. Provides HTML, CSS, JavaScript,
+              and Python guides plus static analysis via <code>ast.parse</code>,
+              <code>HTMLParser</code>, and <code>json.loads</code> (never executes code).
+            </p>
+          </article>
+          <article class="card">
+            <span class="card-tag sky">PROJECT EDITOR</span>
+            <h3>Approval-Gated File Editing</h3>
+            <p>
+              Confined to a single user-selected folder with path-traversal and symlink
+              protection. Shows a color-highlighted unified diff dialog before any file is
+              created or saved.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="guides">
+      <div class="container">
+        <div class="section-header">
+          <p class="section-eyebrow">Built-In Offline Reference</p>
+          <h2>Interactive Coding Guides</h2>
+          <p>
+            Search and filter the beginner-friendly HTML, CSS, JavaScript, Python, and Git
+            snippets included in Nibble Search&rsquo;s offline Coding Helper.
+          </p>
+        </div>
+
+        <div class="guide-controls">
+          <label class="sr-only" for="guideSearch">Search coding guides</label>
+          <input
+            id="guideSearch"
+            class="search-input"
+            type="search"
+            placeholder="Search topics (e.g., flexbox, for loop, click event, error)..."
+            autocomplete="off"
+          >
+          <div class="filter-pills" id="filterPills" role="group" aria-label="Filter by language">
+            <button type="button" class="pill-btn active" data-lang="all">All</button>
+            <button type="button" class="pill-btn" data-lang="html">HTML</button>
+            <button type="button" class="pill-btn" data-lang="css">CSS</button>
+            <button type="button" class="pill-btn" data-lang="js">JavaScript</button>
+            <button type="button" class="pill-btn" data-lang="python">Python</button>
+            <button type="button" class="pill-btn" data-lang="general">General</button>
+          </div>
+        </div>
+
+        <div class="grid-2" id="guidesGrid" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <section class="section" id="security">
+      <div class="container">
+        <div class="section-header">
+          <p class="section-eyebrow">Transparency &amp; Safety</p>
+          <h2>Security &amp; IT Administrator Checklist</h2>
+          <p>
+            Summary of security properties for parents, teachers, and school IT reviewers
+            evaluating the Python source code.
+          </p>
+        </div>
+        <div class="grid-2">
+          <article class="card">
+            <span class="card-tag">NETWORK &amp; ENGINE</span>
+            <h3>Standard Browser Behavior</h3>
+            <ul class="check-list">
+              <li><strong>OS controls respected:</strong> Uses standard Qt WebEngine networking, system proxy configuration, DNS, and TLS certificate validation.</li>
+              <li><strong>No header stripping:</strong> Never alters <code>X-Frame-Options</code>, CSP headers, or Chromium&rsquo;s process sandbox.</li>
+              <li><strong>No bypass features:</strong> Not a proxy, VPN, tunnel, or filter-evasion tool.</li>
+              <li><strong>Sub-resource blocking:</strong> Uses <code>QWebEngineUrlRequestInterceptor</code> to block requests to locally configured blocked domains.</li>
+            </ul>
+          </article>
+          <article class="card">
+            <span class="card-tag amber">DATA &amp; FILESYSTEM</span>
+            <h3>Local Credentials &amp; Workspace Isolation</h3>
+            <ul class="check-list">
+              <li><strong>No hardcoded passwords:</strong> Requires creating an Admin password on first launch; hashed with salted PBKDF2-HMAC-SHA256 (260,000 iterations).</li>
+              <li><strong>Atomic restricted storage:</strong> Saves <code>state.json</code> atomically with <code>0600</code> permissions on POSIX systems.</li>
+              <li><strong>Zero telemetry:</strong> The offline Coding Helper makes no network or third-party AI API requests.</li>
+              <li><strong>Confined editor:</strong> Blocks <code>..</code> traversal, symlinks, dotfiles, binaries, and files over 512 KiB; requires clicking <em>Approve &amp; Save</em> on a diff preview.</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="setup">
+      <div class="container">
+        <div class="section-header">
+          <p class="section-eyebrow">Getting Started</p>
+          <h2>Local Installation (Python 3.9+)</h2>
+          <p>
+            Run from source on a personal computer or an IT-approved workstation inside a
+            standard Python virtual environment.
+          </p>
+        </div>
+        <div class="grid-2">
+          <article class="card">
+            <h3>Install &amp; Launch</h3>
+            <pre><code>python3 -m venv .venv
+source .venv/bin/activate   # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+
+python3 main.py
+# or:
+python3 -m nibble_search</code></pre>
+            <h3 style="margin-top: 1.15rem;">Run Unit Tests</h3>
+            <pre><code>python3 -m unittest discover -s tests -v</code></pre>
+          </article>
+          <article class="card">
+            <h3>Keyboard Shortcuts &amp; Helper Commands</h3>
+            <table class="shortcuts-table">
+              <thead>
+                <tr>
+                  <th>Shortcut / Command</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>Ctrl+T</code> / <code>Ctrl+W</code></td>
+                  <td>Open new tab / close current tab</td>
+                </tr>
+                <tr>
+                  <td><code>Ctrl+L</code></td>
+                  <td>Focus and select address bar</td>
+                </tr>
+                <tr>
+                  <td><code>Ctrl+R</code> or <code>F5</code></td>
+                  <td>Reload or stop current page</td>
+                </tr>
+                <tr>
+                  <td><code>Alt+Left</code> / <code>Alt+Right</code></td>
+                  <td>Navigate back / forward</td>
+                </tr>
+                <tr>
+                  <td><code>Ctrl+Shift+C</code></td>
+                  <td>Toggle Offline Coding Helper sidebar</td>
+                </tr>
+                <tr>
+                  <td><code>/check</code>, <code>/explain</code>, <code>/format</code></td>
+                  <td>Static check, summarize, or format active file</td>
+                </tr>
+                <tr>
+                  <td><code>/new &lt;template&gt;</code></td>
+                  <td>Propose starter file (<code>html</code>, <code>css</code>, <code>js</code>, <code>python</code>, <code>game</code>, <code>card</code>)</td>
+                </tr>
+              </tbody>
+            </table>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      Nibble Search v1.0.0 &mdash; NibbleStudios.dev &middot; Static documentation &amp; offline coding reference
+    </div>
+  </footer>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>

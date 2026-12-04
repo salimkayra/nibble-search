@@ -88,9 +88,10 @@ python3 -m unittest discover -s tests -v
 
 ## GitHub Pages Site (`docs/`)
 
-The `docs/` folder contains two self-contained static pages (zero external CDNs, zero iframes, and no download wrappers):
+The `docs/` folder contains three self-contained static pages (zero external CDNs, zero iframes, and no download wrappers):
 
 - `docs/index.html` — Project documentation, searchable offline coding guides, and teacher/IT security review checklist.
+- `docs/chat.html` — **Nibble Bot**, a full-screen 100% offline coding tutor chatbot with multi-chat `localStorage` history, clickable follow-up chips, pasted-code static checking (`/check`, `/explain`, `/format`), starter templates (`/new <template>`), interactive `/quiz` mode, and automatic Safety Shield keyword sync.
 - `docs/app.html` — Lightweight **HTML Web Edition** with local Safety Shield URL/search filtering, SafeSearch launching in normal browser tabs, first-run local Admin passcode protection (`localStorage` + salted SHA-256 via Web Crypto), offline Coding Helper chat, and diff-confirmed browser scratchpad editor.
 
 To publish on GitHub Pages:

@@ -45,10 +45,12 @@ class MainWindow(QMainWindow):
         store: AppStore,
         *,
         off_the_record: bool = False,
+        verbose_js: bool = False,
         parent: Optional[QWidget] = None,
     ) -> None:
         super().__init__(parent)
         self._store = store
+        self._verbose_js = verbose_js
         self.setWindowTitle(f"{APP_NAME} — {APP_ORG}")
         self.resize(1360, 840)
 
@@ -245,6 +247,7 @@ class MainWindow(QMainWindow):
             policy_provider=self._store.get_effective_policy,
             new_tab_factory=self._create_popup_tab_page,
             start_in_web=start_in_web,
+            verbose_js=self._verbose_js,
             parent=self.tabs,
         )
         policy = self._store.get_effective_policy()

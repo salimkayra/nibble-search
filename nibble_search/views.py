@@ -407,6 +407,7 @@ class BrowserTab(QWidget):
         policy_provider: PolicyProvider,
         new_tab_factory: Optional[NewTabPageFactory] = None,
         start_in_web: bool = False,
+        verbose_js: bool = False,
         parent: Optional[QWidget] = None,
     ) -> None:
         super().__init__(parent)
@@ -452,6 +453,7 @@ class BrowserTab(QWidget):
             profile=profile,
             policy_provider=policy_provider,
             new_tab_factory=new_tab_factory,
+            verbose_js=verbose_js,
             parent=self.web_view,
         )
         self.web_view.setPage(self.web_page)

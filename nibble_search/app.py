@@ -35,6 +35,11 @@ def _parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
         help="Optional custom JSON file path for storing accounts and safety policies.",
     )
     parser.add_argument(
+        "--verbose-js",
+        action="store_true",
+        help="Print webpage JavaScript console messages to the terminal.",
+    )
+    parser.add_argument(
         "--version",
         action="version",
         version=f"{APP_NAME} {__version__}",
@@ -80,7 +85,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     app.setApplicationVersion(__version__)
     app.setStyleSheet(DARK_STYLESHEET)
 
-    window = MainWindow(store)
+    window = MainWindow(store, verbose_js=args.verbose_js)
     window.show()
     return app.exec()
 

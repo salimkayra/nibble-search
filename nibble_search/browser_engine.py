@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from typing import Callable, Optional
+import time
+from typing import Callable, Dict, Optional, Tuple
+from urllib.parse import parse_qsl, urlsplit
 
 from PySide6.QtCore import QObject, QTimer, QUrl, Signal
 from PySide6.QtWebEngineCore import (
@@ -24,8 +26,21 @@ PolicyProvider = Callable[[], SafetyPolicy]
 NewTabPageFactory = Callable[[bool], Optional["SafeWebPage"]]
 
 
+_REDIRECT_WINDOW_SECONDS = 5.0
+_MAX_REDIRECTS_PER_QUERY = 2
+
+
+def _search_redirect_key(url: str) -> Tuple[str, str, str]:
+    try:
+        parts = urlsplit(url)
+    except ValueError:
+        return ("", "", url)
+    params = dict((k.lower(), v) for k, v in parse_qsl(parts.query, keep_blank_values=True))
+    return ((parts.hostname or "").lower(), parts.path.lower(), params.get("q", ""))
+
+
 class SafeRequestInterceptor(QWebEngineUrlRequestInterceptor):
-    """IO-thread request interceptor that blocks sub-resources on blocked domains.
+    """IO-thread request interceptor for blocked domains and SafeSearch redirects.
 
     Uses standard Qt WebEngine networking without modifying OS proxies,
     certificates, or site security headers.
@@ -38,6 +53,23 @@ class SafeRequestInterceptor(QWebEngineUrlRequestInterceptor):
     ) -> None:
         super().__init__(parent)
         self._policy_provider = policy_provider
+        self._recent_redirects: Dict[Tuple[str, str, str], Tuple[int, float]] = {}
+
+    def _allow_redirect(self, url_str: str) -> bool:
+        now = time.monotonic()
+        # Prune stale keys periodically to keep memory tiny
+        if len(self._recent_redirects) > 64:
+            self._recent_redirects = {
+                k: v for k, v in self._recent_redirects.items() if now - v[1] < _REDIRECT_WINDOW_SECONDS
+            }
+        key = _search_redirect_key(url_str)
+        count, ts = self._recent_redirects.get(key, (0, now))
+        if now - ts >= _REDIRECT_WINDOW_SECONDS:
+            count = 0
+        if count >= _MAX_REDIRECTS_PER_QUERY:
+            return False
+        self._recent_redirects[key] = (count + 1, now)
+        return True
 
     def interceptRequest(self, info: QWebEngineUrlRequestInfo) -> None:
         url_str = info.requestUrl().toString()
@@ -47,6 +79,15 @@ class SafeRequestInterceptor(QWebEngineUrlRequestInterceptor):
         result = evaluate_subresource_url(url_str, policy)
         if result.blocked:
             info.block(True)
+            return
+
+        if (
+            info.resourceType() == QWebEngineUrlRequestInfo.ResourceType.ResourceTypeMainFrame
+            and bytes(info.requestMethod()).upper() == b"GET"
+        ):
+            safe_url = enforce_safesearch_url(url_str, policy)
+            if safe_url is not None and safe_url != url_str and self._allow_redirect(url_str):
+                info.redirect(QUrl(safe_url))
 
 
 class SafeWebPage(QWebEnginePage):
@@ -59,11 +100,24 @@ class SafeWebPage(QWebEnginePage):
         profile: QWebEngineProfile,
         policy_provider: PolicyProvider,
         new_tab_factory: Optional[NewTabPageFactory] = None,
+        verbose_js: bool = False,
         parent: Optional[QObject] = None,
     ) -> None:
         super().__init__(profile, parent)
         self._policy_provider = policy_provider
         self._new_tab_factory = new_tab_factory
+        self._verbose_js = verbose_js
+
+    def javaScriptConsoleMessage(
+        self,
+        level: QWebEnginePage.JavaScriptConsoleMessageLevel,
+        message: str,
+        lineNumber: int,
+        sourceID: str,
+    ) -> None:
+        """Silence noisy third-party webpage console messages unless verbose_js is enabled."""
+        if self._verbose_js:
+            super().javaScriptConsoleMessage(level, message, lineNumber, sourceID)
 
     def acceptNavigationRequest(
         self,

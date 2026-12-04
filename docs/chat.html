@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nibble Bot — Offline Coding Chatbot</title>
+  <meta name="description" content="100% offline coding tutor chatbot for HTML, CSS, JavaScript, Python, static code checking, and interactive quizzes on GitHub Pages.">
+  <link rel="stylesheet" href="./chat.css">
+</head>
+<body>
+  <div class="layout">
+    <!-- Conversations Sidebar -->
+    <aside id="sidebar" class="sidebar" aria-label="Chat history">
+      <div class="brand-row">
+        <a class="brand" href="./index.html">
+          <span class="brand-mark" aria-hidden="true">NB</span>
+          <span>Nibble Bot</span>
+        </a>
+        <button type="button" id="btnCloseSidebar" class="icon-btn mobile-only" aria-label="Close sidebar">✕</button>
+      </div>
+
+      <button type="button" id="btnNewChat" class="btn btn-primary btn-block">+ New Chat</button>
+
+      <div class="sidebar-label">Recent Chats</div>
+      <div id="chatList" class="chat-list"></div>
+
+      <div class="sidebar-footer">
+        <div class="nav-link-row">
+          <a class="btn" href="./index.html">← Docs</a>
+          <a class="btn" href="./app.html">Web Edition</a>
+        </div>
+        <div class="offline-badge">● 100% Offline &middot; Safety Shield</div>
+      </div>
+    </aside>
+
+    <!-- Main Chat Column -->
+    <main class="main">
+      <header class="chat-header">
+        <div class="header-left">
+          <button type="button" id="btnOpenSidebar" class="icon-btn mobile-only" aria-label="Open chat history">☰</button>
+          <h2 id="activeChatTitle" class="header-title">New Coding Chat</h2>
+        </div>
+        <div style="display: flex; align-items: center; gap: 0.5rem;">
+          <span id="quizScorePill" class="score-pill hidden">Quiz: 0 / 0</span>
+          <button type="button" id="btnHeaderNew" class="btn" style="padding: 0.32rem 0.65rem; font-size: 0.76rem;">New Chat</button>
+        </div>
+      </header>
+
+      <div id="messagesScroll" class="messages-scroll">
+        <div id="welcomeView" class="welcome">
+          <div class="welcome-avatar" aria-hidden="true">&lt;/&gt;</div>
+          <h1>Hi! I&rsquo;m Nibble Bot.</h1>
+          <p>
+            Your 100% offline coding tutor running right inside your browser. Ask me about
+            <strong>HTML</strong>, <strong>CSS</strong>, <strong>JavaScript</strong>,
+            <strong>Python</strong>, or <strong>Git</strong>—paste code to check for syntax
+            mistakes, generate starter templates, or take a quick coding quiz!
+          </p>
+          <div id="starterGrid" class="starter-grid"></div>
+        </div>
+
+        <div id="messagesInner" class="messages-inner hidden" aria-live="polite"></div>
+      </div>
+
+      <div class="composer-wrap">
+        <div class="composer-inner">
+          <div class="cmd-strip">
+            <button type="button" class="cmd-chip" data-insert="/quiz">/quiz</button>
+            <button type="button" class="cmd-chip" data-insert="/topics">/topics</button>
+            <button type="button" class="cmd-chip" data-insert="/new html">/new html</button>
+            <button type="button" class="cmd-chip" data-insert="/new python">/new python</button>
+            <button type="button" class="cmd-chip" data-insert="/new game">/new game</button>
+            <button type="button" class="cmd-chip" data-insert="/check ">/check + paste code</button>
+            <button type="button" class="cmd-chip" data-insert="/explain ">/explain + paste code</button>
+            <button type="button" class="cmd-chip" data-insert="/help">/help</button>
+          </div>
+
+          <form id="composerForm" class="composer-box">
+            <textarea
+              id="composerInput"
+              class="composer-input"
+              rows="1"
+              placeholder="Ask a coding question or paste code to check (Shift+Enter for new line)..."
+              aria-label="Message Nibble Bot"
+            ></textarea>
+            <button type="submit" id="btnSend" class="btn btn-primary">Send</button>
+          </form>
+
+          <div class="composer-hint">
+            Runs locally in your browser &middot; Zero API keys or external requests &middot; Paste code inside ``` fences or plain lines to scan statically (never executes code)
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="./chat.js" defer></script>
+</body>
+</html>

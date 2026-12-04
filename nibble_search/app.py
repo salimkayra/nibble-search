@@ -37,14 +37,25 @@ def main(argv: Optional[List[str]] = None) -> int:
         from PySide6.QtWidgets import QApplication
         from nibble_search.main_window import MainWindow
         from nibble_search.theme import DARK_STYLESHEET
-    except ImportError as exc:
+    except ModuleNotFoundError as exc:
         print(
             f"Error: PySide6 (with Qt WebEngine) is required to run {APP_NAME}.\n"
-            f"Missing dependency: {exc}\n\n"
+            f"Missing Python module: {exc}\n\n"
             "Install it inside a virtual environment:\n"
             "  python3 -m venv .venv\n"
             "  source .venv/bin/activate   # Windows: .venv\\Scripts\\activate\n"
             "  pip install -r requirements.txt\n",
+            file=sys.stderr,
+        )
+        return 1
+    except ImportError as exc:
+        print(
+            f"Error: PySide6 is installed, but a required system library could not be loaded.\n"
+            f"Details: {exc}\n\n"
+            "On Rocky Linux / RHEL / Fedora, install the Qt runtime libraries:\n"
+            "  sudo dnf install libatomic xcb-util-cursor xcb-util-wm xcb-util-keysyms xcb-util-renderutil\n"
+            "On Ubuntu / Debian:\n"
+            "  sudo apt install libatomic1 libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-render-util0\n",
             file=sys.stderr,
         )
         return 1

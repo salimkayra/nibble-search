@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nibble-search"
+version = "1.0.0"
+description = "Kid-friendly desktop safe browser powered by Qt WebEngine (NibbleStudios.dev)"
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = [
+    "PySide6>=6.6,<6.9; python_version < '3.10'",
+    "PySide6>=6.6; python_version >= '3.10'",
+]
+
+[project.scripts]
+nibble-search = "nibble_search.app:main"
+
+[tool.setuptools.packages.find]
+include = ["nibble_search*"]

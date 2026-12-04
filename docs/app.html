@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nibble Search Web Edition — NibbleStudios.dev</title>
+  <meta name="description" content="Static HTML edition of Nibble Search with local Safety Shield filtering, SafeSearch launching, offline Coding Helper, and scratchpad static checker.">
+  <link rel="stylesheet" href="./webapp.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="icon-btn" href="./index.html" title="Project Overview">← Docs</a>
+    <button type="button" id="btnHome" class="icon-btn" title="Home Dashboard">⌂</button>
+
+    <form id="addressForm" class="address-form">
+      <span id="addrIcon" class="addr-icon" aria-hidden="true">🛡</span>
+      <input
+        id="addressInput"
+        class="address-input"
+        type="text"
+        placeholder="Nibble Search or enter a safe URL (e.g., w3schools.com)..."
+        autocomplete="off"
+        aria-label="Search or enter a safe URL"
+      >
+      <button type="button" id="btnClearAddr" class="clear-btn hidden" title="Clear">✕</button>
+    </form>
+
+    <span id="shieldBadge" class="shield-badge">● Safety Shield Active</span>
+    <button type="button" id="btnToggleHelper" class="btn btn-sky">&lt;/&gt; Helper</button>
+    <button type="button" id="btnAccount" class="btn">Set Up Admin</button>
+    <button type="button" id="btnSettings" class="btn">🔒 Filter Settings (0)</button>
+  </header>
+
+  <div class="workspace">
+    <main class="main-pane">
+      <!-- View 1: Safe Home Dashboard -->
+      <section id="viewHome" class="home-wrap">
+        <div class="hero">
+          <div class="logo-box" aria-hidden="true">NS</div>
+          <h1>Nibble Search</h1>
+          <p class="eyebrow">Web Edition &middot; NibbleStudios.dev</p>
+          <p class="hero-sub">
+            Check URLs and searches with your local Safety Shield, launch approved learning
+            sites in normal browser tabs, and practice code with the 100% offline Coding Helper.
+          </p>
+          <form id="homeSearchForm" class="home-search">
+            <input
+              id="homeSearchInput"
+              type="text"
+              placeholder="Search safely or enter a URL (e.g., w3schools.com)..."
+              autocomplete="off"
+              aria-label="Home search"
+            >
+            <button type="submit" class="btn btn-primary">Nibble Search</button>
+          </form>
+        </div>
+
+        <div>
+          <div class="section-bar" style="margin-bottom: 0.75rem;">
+            <span class="section-label">Safe Coding &amp; Learning Bookmarks</span>
+            <span class="section-hint">Opens in a standard browser tab (no iframes)</span>
+          </div>
+          <div id="bookmarksGrid" class="bookmarks-grid"></div>
+        </div>
+
+        <div class="info-note">
+          <span>
+            <strong>Static GitHub Pages Edition:</strong> Approved links open directly in your
+            regular browser tab (under standard browser security headers and network policies)
+            so sites never break inside iframes. Settings stay locally in this browser&rsquo;s
+            <code>localStorage</code>.
+          </span>
+          <div class="btn-row" style="margin-top: 0;">
+            <button type="button" id="btnOpenHelperNote" class="btn btn-sky btn-sm">&lt;/&gt; Coding Helper</button>
+            <button type="button" id="btnOpenSettingsNote" class="btn btn-sm">Manage Rules</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- View 2: Approved Destination Launch Card -->
+      <section id="viewLaunch" class="state-wrap hidden">
+        <div class="state-card">
+          <div class="state-icon" aria-hidden="true">✓</div>
+          <span class="pill">Approved by Local Safety Shield</span>
+          <h2 id="launchTitle">Ready to Open in Browser Tab</h2>
+          <p>
+            To respect site security headers (<code>X-Frame-Options</code> / CSP) and your
+            browser&rsquo;s normal protections, this static page opens approved destinations in
+            a regular tab instead of an iframe.
+          </p>
+          <div class="rule-box">
+            <div class="rule-row">
+              <span class="rule-key">Destination:</span>
+              <span id="launchUrlText" class="rule-val"></span>
+            </div>
+            <div class="rule-row">
+              <span class="rule-key">SafeSearch:</span>
+              <span id="launchSafeText" class="rule-val"></span>
+            </div>
+          </div>
+          <div class="btn-row">
+            <a id="launchAnchor" class="btn btn-primary" href="#top" target="_blank" rel="noopener noreferrer">
+              Open in New Tab ↗
+            </a>
+            <button type="button" id="btnLaunchHome" class="btn">Back Home</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- View 3: Blocked by Safety Shield -->
+      <section id="viewBlocked" class="state-wrap hidden">
+        <div class="state-card blocked">
+          <div class="state-icon" aria-hidden="true">✕</div>
+          <span class="pill">Access Restricted</span>
+          <h2>Blocked by Safety Shield</h2>
+          <p id="blockedReason">This destination or search query triggered your safety filter rules.</p>
+          <div class="rule-box">
+            <div class="rule-row">
+              <span class="rule-key">Attempted Input:</span>
+              <span id="blockedInput" class="rule-val"></span>
+            </div>
+            <div class="rule-row">
+              <span class="rule-key">Matched Rule:</span>
+              <span id="blockedRule" class="rule-val rose"></span>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button type="button" id="btnBlockedHome" class="btn btn-primary">Return to Safe Home</button>
+            <button type="button" id="btnBlockedRules" class="btn">🔒 Review Filter Rules</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Right-hand Collapsible Offline Coding Helper & Scratchpad -->
+    <aside id="helperPanel" class="helper-panel" aria-label="Offline Coding Helper">
+      <div class="helper-head">
+        <span class="helper-title">
+          <span>&lt;/&gt; Coding Helper</span>
+          <span class="pill">Offline</span>
+        </span>
+        <button type="button" id="btnCloseHelper" class="icon-btn" title="Hide Coding Helper">✕</button>
+      </div>
+
+      <div class="tab-strip" role="tablist">
+        <button type="button" id="tabChat" class="tab-btn active" role="tab" aria-selected="true">Tutor Chat</button>
+        <button type="button" id="tabEditor" class="tab-btn" role="tab" aria-selected="false">Scratchpad</button>
+      </div>
+
+      <!-- Tutor Chat -->
+      <div id="paneChat" class="helper-body">
+        <div id="chatLog" class="chat-log" aria-live="polite"></div>
+
+        <div id="chatActionStrip" class="action-strip hidden">
+          <button type="button" id="btnCopyCode" class="quick-btn">Copy Code</button>
+          <button type="button" id="btnInsertCode" class="quick-btn">Insert in Editor</button>
+          <button type="button" id="btnApplyProposal" class="btn btn-primary btn-sm hidden">Review &amp; Save…</button>
+        </div>
+
+        <div class="quick-row">
+          <button type="button" class="quick-btn" data-cmd="/check">Check</button>
+          <button type="button" class="quick-btn" data-cmd="/explain">Explain</button>
+          <button type="button" class="quick-btn" data-cmd="/format">Format</button>
+          <button type="button" class="quick-btn" data-cmd="/new html">+HTML</button>
+          <button type="button" class="quick-btn" data-cmd="/new python">+Python</button>
+          <button type="button" class="quick-btn" data-cmd="/topics">Topics</button>
+        </div>
+
+        <form id="promptForm" class="prompt-form">
+          <input
+            id="promptInput"
+            class="text-input"
+            type="text"
+            placeholder="Ask HTML, CSS, JS, Python, or /help..."
+            autocomplete="off"
+          >
+          <button type="submit" class="btn btn-primary">Ask</button>
+        </form>
+      </div>
+
+      <!-- Browser Scratchpad Editor -->
+      <div id="paneEditor" class="helper-body hidden">
+        <div class="file-row">
+          <select id="fileSelect" class="file-select" aria-label="Select scratchpad file"></select>
+          <button type="button" id="btnNewScratchFile" class="btn btn-sm">+ New</button>
+        </div>
+        <span id="editorStatus" class="section-hint">Saved locally in browser storage after diff confirmation</span>
+        <textarea
+          id="codeEditor"
+          class="code-editor"
+          spellcheck="false"
+          placeholder="Write HTML, CSS, JS, JSON, or Python here..."
+          aria-label="Scratchpad code editor"
+        ></textarea>
+        <div class="file-row">
+          <button type="button" id="btnEdCheck" class="quick-btn">Check</button>
+          <button type="button" id="btnEdExplain" class="quick-btn">Explain</button>
+          <span style="flex: 1 1 auto;"></span>
+          <button type="button" id="btnEdRevert" class="btn btn-sm" disabled>Revert</button>
+          <button type="button" id="btnEdSave" class="btn btn-primary btn-sm" disabled>Review &amp; Save…</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Account / First-Run Admin Setup Dialog -->
+  <dialog id="accountDialog">
+    <div class="dialog-shell">
+      <div class="dialog-head">
+        <h3 id="accountDialogTitle">Local Admin Account</h3>
+        <button type="button" id="btnCloseAccount" class="icon-btn" aria-label="Close">✕</button>
+      </div>
+      <div class="dialog-body">
+        <div id="accountAlert" class="alert hidden"></div>
+
+        <!-- First-run admin setup -->
+        <form id="formAdminSetup" class="hidden" style="display: flex; flex-direction: column; gap: 0.65rem;">
+          <p style="margin: 0; font-size: 0.8rem; color: #cbd5e1;">
+            Create a local <strong>Admin</strong> account to lock Filter Settings in this browser.
+            Your passcode is salted and hashed with SHA-256 (never stored in plaintext).
+          </p>
+          <div>
+            <label class="field-label" for="setupUser">Admin Username</label>
+            <input id="setupUser" class="text-input" style="width: 100%;" required minlength="3" placeholder="e.g., parent_admin">
+          </div>
+          <div>
+            <label class="field-label" for="setupPass">Admin Passcode (6+ chars)</label>
+            <input id="setupPass" class="text-input" style="width: 100%;" type="password" required minlength="6" placeholder="Create passcode">
+          </div>
+          <div>
+            <label class="field-label" for="setupConfirm">Confirm Passcode</label>
+            <input id="setupConfirm" class="text-input" style="width: 100%;" type="password" required minlength="6" placeholder="Re-enter passcode">
+          </div>
+          <button type="submit" class="btn btn-amber">Create Admin Account</button>
+        </form>
+
+        <!-- Sign In -->
+        <form id="formAdminLogin" class="hidden" style="display: flex; flex-direction: column; gap: 0.65rem;">
+          <div>
+            <label class="field-label" for="loginUser">Username</label>
+            <input id="loginUser" class="text-input" style="width: 100%;" required placeholder="Enter admin username">
+          </div>
+          <div>
+            <label class="field-label" for="loginPass">Passcode</label>
+            <input id="loginPass" class="text-input" style="width: 100%;" type="password" required placeholder="Enter passcode">
+          </div>
+          <button type="submit" class="btn btn-sky">Sign In</button>
+        </form>
+
+        <!-- Signed-In Profile -->
+        <div id="viewProfile" class="hidden" style="display: flex; flex-direction: column; gap: 0.7rem;">
+          <div class="rule-box">
+            <div class="rule-row">
+              <span class="rule-key">Signed in as:</span>
+              <span id="profileName" class="rule-val"></span>
+            </div>
+            <div class="rule-row">
+              <span class="rule-key">Role:</span>
+              <span class="rule-val" style="color: #fcd34d;">Administrator</span>
+            </div>
+          </div>
+          <button type="button" id="btnProfileSettings" class="btn btn-amber">Open Safety Filter Settings</button>
+          <button type="button" id="btnSignOut" class="btn btn-danger">Sign Out</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Admin Filter Settings Dialog -->
+  <dialog id="settingsDialog">
+    <div class="dialog-shell">
+      <div class="dialog-head">
+        <h3>🛡 Admin Safety Control Center</h3>
+        <button type="button" id="btnCloseSettings" class="icon-btn" aria-label="Close">✕</button>
+      </div>
+      <div class="dialog-body">
+        <div class="toggle-grid">
+          <label class="toggle-card">
+            <input type="checkbox" id="chkMaster">
+            <span>
+              <span class="toggle-title">Master Safety Shield</span>
+              <span class="toggle-sub">Enable or pause local browser filters</span>
+            </span>
+          </label>
+          <label class="toggle-card">
+            <input type="checkbox" id="chkSafeSearch">
+            <span>
+              <span class="toggle-title">SafeSearch Enforcement</span>
+              <span class="toggle-sub">Force strict SafeSearch on Google, DuckDuckGo &amp; Bing</span>
+            </span>
+          </label>
+          <label class="toggle-card">
+            <input type="checkbox" id="chkDomain">
+            <span>
+              <span class="toggle-title">Domain Blocker</span>
+              <span class="toggle-sub">Block sites on the restricted domain list</span>
+            </span>
+          </label>
+          <label class="toggle-card">
+            <input type="checkbox" id="chkKeyword">
+            <span>
+              <span class="toggle-title">Keyword Filter</span>
+              <span class="toggle-sub">Scan URLs, searches, and helper prompts</span>
+            </span>
+          </label>
+          <label class="toggle-card" style="grid-column: 1 / -1;">
+            <input type="checkbox" id="chkAllowlist">
+            <span>
+              <span class="toggle-title">Strict Allowlist-Only Mode</span>
+              <span class="toggle-sub">Only allow navigation to approved domains in Safe Bookmarks below</span>
+            </span>
+          </label>
+        </div>
+
+        <div>
+          <div class="section-bar" style="margin-bottom: 0.35rem;">
+            <span id="lblDomCount" class="section-label">Blocked Domains (0)</span>
+            <button type="button" id="btnClearDomains" class="btn btn-danger btn-sm">Clear All</button>
+          </div>
+          <form id="formAddDomain" class="inline-form" style="margin-bottom: 0.4rem;">
+            <input id="inputDomain" class="text-input" placeholder="e.g., bad-example.com">
+            <button type="submit" class="btn btn-primary btn-sm">Block Domain</button>
+          </form>
+          <div id="chipsDomains" class="chip-wrap"></div>
+        </div>
+
+        <div>
+          <div class="section-bar" style="margin-bottom: 0.35rem;">
+            <span id="lblKwCount" class="section-label">Blocked Keywords (0)</span>
+            <button type="button" id="btnClearKeywords" class="btn btn-danger btn-sm">Clear All</button>
+          </div>
+          <form id="formAddKeyword" class="inline-form" style="margin-bottom: 0.4rem;">
+            <input id="inputKeyword" class="text-input" placeholder="Add a blocked word or phrase...">
+            <button type="submit" class="btn btn-primary btn-sm">Block Word</button>
+          </form>
+          <div id="chipsKeywords" class="chip-wrap"></div>
+        </div>
+
+        <div>
+          <div class="section-bar" style="margin-bottom: 0.35rem;">
+            <span id="lblBmCount" class="section-label">Approved Safe Bookmarks / Allowlist (0)</span>
+          </div>
+          <form id="formAddBookmark" class="inline-form" style="margin-bottom: 0.4rem; flex-wrap: wrap;">
+            <input id="inputBmTitle" class="text-input" placeholder="Title (e.g., Code.org)">
+            <input id="inputBmUrl" class="text-input" placeholder="URL (e.g., code.org)">
+            <button type="submit" class="btn btn-sky btn-sm">Add Safe Site</button>
+          </form>
+          <div id="chipsBookmarks" class="chip-wrap"></div>
+        </div>
+      </div>
+      <div class="dialog-foot">
+        <button type="button" id="btnResetDefaults" class="btn btn-danger btn-sm">Reset Defaults</button>
+        <button type="button" id="btnDoneSettings" class="btn btn-primary">Done</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Diff Confirmation Dialog for Scratchpad Saves -->
+  <dialog id="diffDialog">
+    <div class="dialog-shell">
+      <div class="dialog-head">
+        <h3 id="diffTitle">Confirm Save Changes</h3>
+        <button type="button" id="btnCloseDiff" class="icon-btn" aria-label="Close">✕</button>
+      </div>
+      <div class="dialog-body">
+        <p id="diffSummary" style="margin: 0; font-size: 0.8rem; color: #94a3b8;"></p>
+        <div id="diffContent" class="diff-box"></div>
+      </div>
+      <div class="dialog-foot">
+        <span class="section-hint">Saved only after you click Approve &amp; Save.</span>
+        <div class="btn-row" style="margin-top: 0;">
+          <button type="button" id="btnCancelDiff" class="btn">Cancel</button>
+          <button type="button" id="btnApproveDiff" class="btn btn-primary">Approve &amp; Save</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="./webapp.js" defer></script>
+</body>
+</html>

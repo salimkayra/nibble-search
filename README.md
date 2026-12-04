@@ -75,8 +75,19 @@ The core unit tests use only the Python standard library (`unittest`) and run ev
 python3 -m unittest discover -s tests -v
 ```
 
+## GitHub Pages Site (`docs/`)
+
+The `docs/` folder contains a static documentation and offline coding-reference website (zero external CDNs, zero iframes, and no download wrappers—meant for repository overview, browsing HTML/CSS/JS/Python guides, and teacher/IT review).
+
+To publish it on GitHub Pages:
+
+1. Push this repository to GitHub.
+2. Open **Settings → Pages**.
+3. Under **Build and deployment**, choose **Deploy from a branch**, select **`main`** and **`/docs`**, then click **Save**.
+
 ## Project Layout
 
+- `docs/` — Static GitHub Pages documentation & interactive offline coding reference (`index.html`, `styles.css`, `app.js`, `.nojekyll`).
 - `nibble_search/models.py` — Data classes (`Bookmark`, `SafetyPolicy`, `Account`, `UserSession`, `SafetyResult`) and defaults.
 - `nibble_search/safety.py` — URL detection, normalization, SafeSearch enforcement, and Safety Shield evaluation.
 - `nibble_search/storage.py` — Salted PBKDF2 password hashing and thread-safe atomic JSON `AppStore`.

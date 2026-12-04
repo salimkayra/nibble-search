@@ -70,6 +70,24 @@ class TestPackageIntegrity(unittest.TestCase):
         self.assertEqual(proc.returncode, 1)
         self.assertIn("pip install -r requirements.txt", proc.stderr)
 
+    def test_cli_parses_verbose_js_flag(self) -> None:
+        from nibble_search.app import _parse_args
+
+        self.assertFalse(_parse_args([]).verbose_js)
+        self.assertTrue(_parse_args(["--verbose-js"]).verbose_js)
+
+    def test_safesearch_interceptor_redirect_loop_guard(self) -> None:
+        if importlib.util.find_spec("PySide6") is None:
+            self.skipTest("PySide6 is not installed in this environment")
+        from nibble_search.browser_engine import SafeRequestInterceptor
+        from nibble_search.models import default_global_policy
+
+        interceptor = SafeRequestInterceptor(default_global_policy)
+        self.assertTrue(interceptor._allow_redirect("https://www.google.com/search?q=python&sei=1"))
+        self.assertTrue(interceptor._allow_redirect("https://www.google.com/search?q=python&sei=2"))
+        self.assertFalse(interceptor._allow_redirect("https://www.google.com/search?q=python&sei=3"))
+        self.assertTrue(interceptor._allow_redirect("https://www.google.com/search?q=html&sei=4"))
+
 
 if __name__ == "__main__":
     unittest.main()

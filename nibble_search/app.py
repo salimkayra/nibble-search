@@ -3,12 +3,24 @@
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 from pathlib import Path
 from typing import List, Optional
 
 from nibble_search import APP_NAME, APP_ORG, __version__
 from nibble_search.storage import AppStore
+
+
+def _configure_linux_fontconfig() -> None:
+    """Point bundled Qt/Chromium to /etc/fonts/fonts.conf when unset on Linux."""
+    if not sys.platform.startswith("linux"):
+        return
+    if os.environ.get("FONTCONFIG_FILE") or os.environ.get("FONTCONFIG_PATH"):
+        return
+    default_conf = Path("/etc/fonts/fonts.conf")
+    if default_conf.is_file():
+        os.environ["FONTCONFIG_FILE"] = str(default_conf)
 
 
 def _parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
@@ -32,6 +44,7 @@ def _parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
 
 def main(argv: Optional[List[str]] = None) -> int:
     args = _parse_args(argv)
+    _configure_linux_fontconfig()
 
     try:
         from PySide6.QtWidgets import QApplication

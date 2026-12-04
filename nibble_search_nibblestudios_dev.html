@@ -1,0 +1,1694 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nibble Search — NibbleStudios.dev</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans h-screen flex flex-col overflow-hidden selection:bg-emerald-500/30 selection:text-emerald-200">
+
+    <!-- ========================================================================
+         BROWSER TOP NAVIGATION BAR (CHROME)
+    ========================================================================= -->
+    <header class="bg-slate-900 border-b border-slate-800 px-3 sm:px-4 py-2.5 flex flex-col gap-2 shrink-0 z-20 shadow-md">
+        <div class="flex items-center gap-2 sm:gap-3">
+            <!-- Navigation Controls: Back, Forward, Reload, Home -->
+            <div class="flex items-center gap-1 shrink-0">
+                <button id="btnBack" disabled title="Back" class="w-9 h-9 rounded-xl flex items-center justify-center text-slate-300 hover:bg-slate-800 disabled:text-slate-600 disabled:hover:bg-transparent transition">
+                    <i class="fa-solid fa-arrow-left text-sm"></i>
+                </button>
+                <button id="btnForward" disabled title="Forward" class="w-9 h-9 rounded-xl flex items-center justify-center text-slate-300 hover:bg-slate-800 disabled:text-slate-600 disabled:hover:bg-transparent transition">
+                    <i class="fa-solid fa-arrow-right text-sm"></i>
+                </button>
+                <button id="btnReload" title="Reload" class="w-9 h-9 rounded-xl flex items-center justify-center text-slate-300 hover:bg-slate-800 transition">
+                    <i class="fa-solid fa-rotate-right text-sm"></i>
+                </button>
+                <button id="btnHome" title="Home Dashboard" class="w-9 h-9 rounded-xl flex items-center justify-center text-slate-300 hover:bg-slate-800 transition">
+                    <i class="fa-solid fa-house text-sm"></i>
+                </button>
+            </div>
+
+            <!-- URL / Search Address Bar -->
+            <form id="addressForm" class="flex-1 flex items-center bg-slate-950 border border-slate-700/80 focus-within:border-emerald-500 rounded-xl px-3 py-1.5 transition shadow-inner min-w-0">
+                <span id="addressSecurityIcon" class="text-emerald-400 mr-2.5 shrink-0 text-xs" title="Protected by Safety Shield">
+                    <i class="fa-solid fa-shield-halved"></i>
+                </span>
+                <input 
+                    type="text" 
+                    id="addressInput" 
+                    placeholder="Nibble Search or enter a safe URL (e.g., wikipedia.org)..." 
+                    autocomplete="off"
+                    class="w-full bg-transparent text-slate-100 placeholder-slate-500 text-xs sm:text-sm focus:outline-none truncate"
+                >
+                <button type="button" id="btnClearAddress" class="hidden text-slate-500 hover:text-slate-300 ml-2 px-1">
+                    <i class="fa-solid fa-circle-xmark text-xs"></i>
+                </button>
+            </form>
+
+            <!-- Safety Shield Badge & Filter Settings Trigger -->
+            <div class="flex items-center gap-2 shrink-0">
+                <div id="headerShieldBadge" class="hidden xl:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-400 text-xs font-medium transition">
+                    <span id="headerShieldDot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <span id="headerShieldText">Safety Shield Active</span>
+                </div>
+
+                <!-- Account Button -->
+                <button id="btnAccountMenu" class="flex items-center gap-2 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition">
+                    <i id="accountBtnIcon" class="fa-solid fa-user text-sky-400"></i>
+                    <span id="accountBtnLabel" class="max-w-[100px] truncate">Sign In</span>
+                    <span id="adminRoleBadge" class="hidden bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[10px] font-bold uppercase px-1.5 py-0.5 rounded">Admin</span>
+                </button>
+
+                <!-- Filter Settings Button (Admin Locked if not Admin) -->
+                <button id="btnOpenSettings" class="flex items-center gap-2 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition">
+                    <i id="settingsLockIcon" class="fa-solid fa-lock text-amber-400 text-xs"></i>
+                    <i class="fa-solid fa-sliders text-emerald-400"></i>
+                    <span class="hidden sm:inline">Filter Settings</span>
+                    <span id="totalRulesBadge" class="bg-slate-900 text-emerald-400 text-[11px] font-mono px-1.5 py-0.5 rounded-md border border-slate-700">0</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ========================================================================
+         MAIN VIEWPORT CONTAINER (SWITCHES BETWEEN HOME, IFRAME, AND BLOCKED)
+    ========================================================================= -->
+    <main class="flex-1 relative overflow-hidden flex flex-col bg-slate-950">
+
+        <!-- VIEW 1: SAFE HOME DASHBOARD -->
+        <section id="viewHome" class="flex-1 overflow-y-auto px-4 sm:px-8 py-8 sm:py-12">
+            <div class="max-w-4xl mx-auto space-y-10">
+                
+                <!-- Hero Header & Built-in Safe Search -->
+                <div class="text-center space-y-4 pt-2 sm:pt-6">
+                    <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 shadow-lg shadow-emerald-500/20 mb-1">
+                        <i class="fa-solid fa-compass text-white text-2xl"></i>
+                    </div>
+                    <h1 class="text-2xl sm:text-4xl font-bold tracking-tight text-white">
+                        Nibble Search
+                    </h1>
+                    <p class="text-xs font-semibold uppercase tracking-widest text-emerald-400">
+                        Powered by NibbleStudios.dev
+                    </p>
+                    <p class="text-sm sm:text-base text-slate-400 max-w-xl mx-auto">
+                        Explore coding docs, encyclopedias, and learning resources protected by your local domain and keyword safety filter.
+                    </p>
+
+                    <!-- Dashboard Search Bar -->
+                    <form id="homeSearchForm" class="max-w-2xl mx-auto pt-2">
+                        <div class="flex items-center bg-slate-900 border border-slate-700 focus-within:border-emerald-500 rounded-2xl p-2 shadow-xl transition">
+                            <i class="fa-solid fa-magnifying-glass text-slate-400 ml-3 mr-3"></i>
+                            <input 
+                                type="text" 
+                                id="homeSearchInput" 
+                                placeholder="Search with Nibble Search or enter a safe website URL..." 
+                                class="w-full bg-transparent text-slate-100 placeholder-slate-500 text-sm sm:text-base py-2 focus:outline-none"
+                            >
+                            <button type="submit" class="bg-emerald-600 hover:bg-emerald-500 text-white font-medium text-xs sm:text-sm px-5 py-2.5 rounded-xl transition shrink-0">
+                                Nibble Search
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Curated Safe Bookmarks Grid -->
+                <div class="space-y-4">
+                    <div class="flex items-center justify-between px-1">
+                        <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-2">
+                            <i class="fa-solid fa-bookmark text-emerald-400"></i>
+                            <span>Safe Coding & Learning Bookmarks</span>
+                        </h2>
+                        <span class="text-xs text-slate-500">Click to open</span>
+                    </div>
+
+                    <div id="bookmarksGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                        <!-- Bookmarks populated via JavaScript -->
+                    </div>
+                </div>
+
+                <!-- Quick Info Footer Card -->
+                <div class="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-slate-400">
+                    <div class="flex items-start gap-3">
+                        <i class="fa-solid fa-circle-info text-emerald-400 text-base mt-0.5"></i>
+                        <p class="leading-relaxed">
+                            <strong class="text-slate-200">Customizing Your Filter:</strong> Open the HTML file in any code editor and look at <code class="text-emerald-300 bg-slate-800 px-1.5 py-0.5 rounded">BLOCKED_DOMAINS</code> and <code class="text-emerald-300 bg-slate-800 px-1.5 py-0.5 rounded">BLOCKED_KEYWORDS</code> at the top of the script to add your own permanent rules.
+                        </p>
+                    </div>
+                    <button id="btnQuickAddFilter" class="shrink-0 bg-slate-800 hover:bg-slate-700 text-slate-200 px-3.5 py-2 rounded-xl border border-slate-700 font-medium transition">
+                        Manage Rules
+                    </button>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- VIEW 2: WEB IFRAME VIEWPORT + EMBEDDING FALLBACK BANNER -->
+        <section id="viewWeb" class="hidden flex-1 flex flex-col relative bg-white">
+            <!-- Helpful Iframe Notice / Fallback Bar -->
+            <div id="iframeNoticeBar" class="bg-slate-900 border-b border-slate-800 px-4 py-2 text-xs text-slate-300 flex flex-wrap items-center justify-between gap-2 shrink-0">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-window-maximize text-amber-400"></i>
+                    <span>
+                        Viewing <strong id="currentUrlLabel" class="text-white font-mono"></strong>. 
+                        <span class="text-slate-400 hidden sm:inline">If a site refuses to connect inside this frame (X-Frame-Options), open it externally:</span>
+                    </span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <a id="externalOpenLink" href="#" target="_blank" rel="noopener noreferrer" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1 rounded-lg font-medium transition inline-flex items-center gap-1.5">
+                        <span>Open in New Tab</span>
+                        <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+                    </a>
+                    <button id="btnFallbackHome" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1 rounded-lg border border-slate-700 transition">
+                        Back Home
+                    </button>
+                </div>
+            </div>
+
+            <!-- Loading Progress Bar -->
+            <div id="iframeLoader" class="hidden h-1 w-full bg-slate-800 overflow-hidden shrink-0">
+                <div class="h-full bg-emerald-500 w-1/2 animate-pulse"></div>
+            </div>
+
+            <!-- Sandboxed Iframe -->
+            <iframe 
+                id="webFrame" 
+                class="w-full flex-1 border-0 bg-white"
+                sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+                referrerpolicy="no-referrer"
+                title="SafeGuard Web Viewport"
+            ></iframe>
+
+            <!-- Clean Fallback Overlay Card for Sites That Block Iframes (X-Frame-Options) -->
+            <div id="iframeBlockedOverlay" class="hidden absolute inset-0 top-[41px] bg-slate-950/95 backdrop-blur-sm flex items-center justify-center p-4 z-10">
+                <div class="max-w-md w-full bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 text-center shadow-2xl space-y-5">
+                    <div class="w-14 h-14 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center mx-auto text-2xl">
+                        <i class="fa-solid fa-up-right-from-square"></i>
+                    </div>
+                    <div class="space-y-2">
+                        <span class="inline-block text-[11px] font-semibold uppercase tracking-wider px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                            <i class="fa-solid fa-shield-check mr-1"></i>Approved Safe Site
+                        </span>
+                        <h3 class="text-xl font-bold text-white" id="overlaySiteTitle">External Browser Tab Required</h3>
+                        <p class="text-xs sm:text-sm text-slate-400 leading-relaxed">
+                            <strong id="overlayDomainName" class="text-slate-200 font-mono"></strong> does not allow embedding inside an iframe for security reasons (<code class="text-amber-300 bg-slate-800 px-1 py-0.5 rounded text-[11px]">X-Frame-Options</code>).
+                        </p>
+                    </div>
+                    <div class="pt-1 flex flex-col sm:flex-row gap-3 justify-center">
+                        <a id="overlayLaunchBtn" href="#" target="_blank" rel="noopener noreferrer" class="bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm px-5 py-2.5 rounded-xl transition flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/20">
+                            <span>Open Site in New Tab</span>
+                            <i class="fa-solid fa-arrow-up-right-from-square text-xs"></i>
+                        </a>
+                        <button type="button" id="btnOverlayGoHome" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium text-sm px-5 py-2.5 rounded-xl border border-slate-700 transition">
+                            Back Home
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW 3: BLOCKED BY SAFETY SHIELD SCREEN -->
+        <section id="viewBlocked" class="hidden flex-1 overflow-y-auto px-4 py-10 flex items-center justify-center bg-slate-950">
+            <div class="max-w-lg w-full bg-slate-900 border border-rose-500/30 rounded-3xl p-6 sm:p-8 text-center shadow-2xl space-y-5">
+                <div class="w-16 h-16 rounded-2xl bg-rose-500/15 border border-rose-500/30 text-rose-400 flex items-center justify-center mx-auto text-3xl">
+                    <i class="fa-solid fa-shield-xmark"></i>
+                </div>
+
+                <div class="space-y-2">
+                    <span class="inline-block text-[11px] font-semibold uppercase tracking-wider px-2.5 py-1 rounded-full bg-rose-500/10 text-rose-400 border border-rose-500/20">
+                        Access Restricted
+                    </span>
+                    <h2 class="text-2xl font-bold text-white">Blocked by Safety Shield</h2>
+                    <p class="text-sm text-slate-400 leading-relaxed" id="blockedReasonText">
+                        This destination or search query triggered your safety filter rules.
+                    </p>
+                </div>
+
+                <!-- Matched Rule Details Box -->
+                <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4 text-left space-y-2 text-xs font-mono">
+                    <div class="flex justify-between gap-2">
+                        <span class="text-slate-500">Attempted Input:</span>
+                        <span id="blockedInputDisplay" class="text-slate-300 truncate max-w-[240px]"></span>
+                    </div>
+                    <div class="flex justify-between gap-2">
+                        <span class="text-slate-500">Matched Rule:</span>
+                        <span id="blockedRuleDisplay" class="text-rose-400 font-semibold"></span>
+                    </div>
+                </div>
+
+                <div class="pt-2 flex flex-col sm:flex-row gap-3 justify-center">
+                    <button id="btnBlockedGoHome" class="bg-emerald-600 hover:bg-emerald-500 text-white font-medium text-sm px-5 py-2.5 rounded-xl transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-house"></i>
+                        <span>Return to Safe Home</span>
+                    </button>
+                    <button id="btnBlockedOpenSettings" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium text-sm px-5 py-2.5 rounded-xl border border-slate-700 transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-lock text-amber-400 text-xs" id="blockedSettingsLockIcon"></i>
+                        <span>Review Filter Rules</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ========================================================================
+         ACCOUNT & ADMIN LOGIN MODAL
+    ========================================================================= -->
+    <div id="accountModal" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl space-y-5">
+            <!-- Modal Header -->
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3.5">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-lg bg-sky-500/15 border border-sky-500/30 flex items-center justify-center text-sky-400">
+                        <i class="fa-solid fa-user-shield text-sm"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-base text-white" id="accountModalTitle">Browser Account</h3>
+                        <p class="text-xs text-slate-400" id="accountModalSubtitle">Sign in to access personalized or admin controls</p>
+                    </div>
+                </div>
+                <button id="btnCloseAccountModal" class="text-slate-400 hover:text-white p-2 rounded-lg hover:bg-slate-800 transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Feedback Message Box (Replaces alert()) -->
+            <div id="accountAlertBox" class="hidden rounded-xl p-3 text-xs flex items-center gap-2.5 border">
+                <i id="accountAlertIcon" class="fa-solid fa-circle-exclamation"></i>
+                <span id="accountAlertText"></span>
+            </div>
+
+            <!-- VIEW A: LOGGED-IN PROFILE PANEL -->
+            <div id="accountProfileView" class="hidden space-y-4">
+                <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4 flex items-center gap-3.5">
+                    <div id="profileAvatar" class="w-12 h-12 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center text-white font-bold text-lg shrink-0">
+                        U
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-2">
+                            <p id="profileUsername" class="font-bold text-white text-base truncate"></p>
+                            <span id="profileRoleTag" class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full"></span>
+                        </div>
+                        <p id="profileDescription" class="text-xs text-slate-400 mt-0.5"></p>
+                    </div>
+                </div>
+
+                <div id="adminQuickActions" class="hidden bg-amber-500/10 border border-amber-500/25 rounded-xl p-3.5 space-y-2.5">
+                    <div class="flex items-center gap-2 text-xs font-semibold text-amber-300">
+                        <i class="fa-solid fa-crown"></i>
+                        <span>Administrator Privileges Active</span>
+                    </div>
+                    <p class="text-xs text-slate-300 leading-relaxed">
+                        You have full access to edit blocked domains, manage bad-word filters, and toggle Safe Search enforcement.
+                    </p>
+                    <button type="button" id="btnProfileOpenFilter" class="w-full bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold py-2 rounded-xl transition">
+                        Open Safety Filter Settings
+                    </button>
+                </div>
+
+                <button type="button" id="btnSignOut" class="w-full bg-rose-600/20 hover:bg-rose-600/30 text-rose-300 border border-rose-500/30 font-medium text-xs sm:text-sm py-2.5 rounded-xl transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-right-from-bracket"></i>
+                    <span>Sign Out</span>
+                </button>
+            </div>
+
+            <!-- VIEW B: SIGN IN / CREATE ACCOUNT TABS & FORMS -->
+            <div id="accountAuthView" class="space-y-4">
+                <!-- Mode Switch Tabs -->
+                <div class="grid grid-cols-2 bg-slate-950 p-1 rounded-xl border border-slate-800">
+                    <button type="button" id="tabSignIn" class="py-1.5 text-xs font-semibold rounded-lg bg-slate-800 text-white transition">
+                        Sign In
+                    </button>
+                    <button type="button" id="tabRegister" class="py-1.5 text-xs font-semibold rounded-lg text-slate-400 hover:text-slate-200 transition">
+                        Create Account
+                    </button>
+                </div>
+
+                <!-- Sign In Form -->
+                <form id="signInForm" class="space-y-3.5">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1">Username</label>
+                        <input 
+                            type="text" 
+                            id="loginUsername" 
+                            required
+                            placeholder="Enter username" 
+                            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-sky-500"
+                        >
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1">Password</label>
+                        <input 
+                            type="password" 
+                            id="loginPassword" 
+                            required
+                            placeholder="Enter password" 
+                            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-sky-500"
+                        >
+                    </div>
+                    <button type="submit" class="w-full bg-sky-600 hover:bg-sky-500 text-white font-semibold text-sm py-2.5 rounded-xl transition shadow-lg shadow-sky-600/20">
+                        Sign In
+                    </button>
+                </form>
+
+                <!-- Register Standard Account Form -->
+                <form id="registerForm" class="hidden space-y-3.5">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1">Choose Username</label>
+                        <input 
+                            type="text" 
+                            id="regUsername" 
+                            required
+                            minlength="3"
+                            placeholder="e.g., student_coder" 
+                            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+                        >
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1">Choose Password</label>
+                        <input 
+                            type="password" 
+                            id="regPassword" 
+                            required
+                            minlength="4"
+                            placeholder="Create a password" 
+                            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+                        >
+                    </div>
+                    <p class="text-[11px] text-slate-400">
+                        Standard accounts can browse safely and bookmark pages. Only the <strong class="text-amber-300">Admin</strong> account can modify safety filter rules.
+                    </p>
+                    <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm py-2.5 rounded-xl transition shadow-lg shadow-emerald-600/20">
+                        Create Standard Account
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================================
+         FILTER SETTINGS MODAL (ADMIN ONLY)
+    ========================================================================= -->
+    <div id="settingsModal" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl flex flex-col max-h-[90vh]">
+            <!-- Modal Header -->
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3.5 shrink-0">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+                        <i class="fa-solid fa-shield-halved text-sm"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-base text-white">Admin Safety Control Center</h3>
+                        <p class="text-xs text-slate-400">Configure all safety shields, filters, search rules & bookmarks</p>
+                    </div>
+                </div>
+                <button id="btnCloseSettings" class="text-slate-400 hover:text-white p-2 rounded-lg hover:bg-slate-800 transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Modal Body -->
+            <div class="overflow-y-auto py-4 space-y-5 flex-1 pr-1">
+
+                <!-- Target Scope Selector: Global vs Specific Account -->
+                <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3.5 space-y-2.5">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div>
+                            <label for="policyTargetSelect" class="block text-xs font-semibold uppercase tracking-wider text-sky-400">
+                                <i class="fa-solid fa-users-gear mr-1"></i> Target Account Scope
+                            </label>
+                            <p class="text-[11px] text-slate-400" id="policyScopeDesc">
+                                Editing default global safety rules applied to all accounts unless overridden.
+                            </p>
+                        </div>
+                        <select id="policyTargetSelect" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs font-semibold text-white focus:outline-none focus:border-sky-500 shrink-0">
+                            <option value="__ALL__">🌐 All Accounts (Global Default)</option>
+                            <option value="__GUEST__">👤 Guest (Signed-Out Users)</option>
+                        </select>
+                    </div>
+                    <div id="customOverrideBanner" class="hidden flex items-center justify-between bg-sky-500/10 border border-sky-500/25 rounded-xl px-3 py-2 text-[11px] text-sky-300">
+                        <span><i class="fa-solid fa-user-pen mr-1.5"></i>Custom per-account policy is active for this user.</span>
+                        <button type="button" id="btnResetAccountPolicy" class="text-rose-300 hover:text-rose-200 underline font-medium">
+                            Reset to Global
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Master Safety Feature Switches -->
+                <div class="space-y-2.5">
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300">
+                        Safety Shield Controls (<span id="activeScopeBadge" class="text-emerald-400">All Accounts</span>)
+                    </label>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <!-- Master Safety Shield Toggle -->
+                        <div class="flex items-center justify-between bg-slate-950 border border-slate-800 rounded-xl p-3">
+                            <div class="pr-2">
+                                <p class="text-xs font-semibold text-white">Master Safety Shield</p>
+                                <p class="text-[11px] text-slate-400">Enable or pause all browser filters</p>
+                            </div>
+                            <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                                <input type="checkbox" id="toggleMasterShield" checked class="sr-only peer">
+                                <div class="w-10 h-5 bg-slate-800 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
+                            </label>
+                        </div>
+
+                        <!-- Safe Search Enforcement Toggle -->
+                        <div class="flex items-center justify-between bg-slate-950 border border-slate-800 rounded-xl p-3">
+                            <div class="pr-2">
+                                <p class="text-xs font-semibold text-white">Google SafeSearch</p>
+                                <p class="text-[11px] text-slate-400">Force &safe=active on searches</p>
+                            </div>
+                            <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                                <input type="checkbox" id="toggleSafeSearch" checked class="sr-only peer">
+                                <div class="w-10 h-5 bg-slate-800 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
+                            </label>
+                        </div>
+
+                        <!-- Domain Blocker Toggle -->
+                        <div class="flex items-center justify-between bg-slate-950 border border-slate-800 rounded-xl p-3">
+                            <div class="pr-2">
+                                <p class="text-xs font-semibold text-white">Domain Blocker</p>
+                                <p class="text-[11px] text-slate-400">Block websites on restricted list</p>
+                            </div>
+                            <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                                <input type="checkbox" id="toggleDomainFilter" checked class="sr-only peer">
+                                <div class="w-10 h-5 bg-slate-800 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
+                            </label>
+                        </div>
+
+                        <!-- Keyword / Bad Word Filter Toggle -->
+                        <div class="flex items-center justify-between bg-slate-950 border border-slate-800 rounded-xl p-3">
+                            <div class="pr-2">
+                                <p class="text-xs font-semibold text-white">Keyword / Bad-Word Filter</p>
+                                <p class="text-[11px] text-slate-400">Scan URLs & search queries</p>
+                            </div>
+                            <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                                <input type="checkbox" id="toggleKeywordFilter" checked class="sr-only peer">
+                                <div class="w-10 h-5 bg-slate-800 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
+                            </label>
+                        </div>
+
+                        <!-- Strict Allowlist-Only Mode Toggle -->
+                        <div class="flex items-center justify-between bg-slate-950 border border-slate-800 rounded-xl p-3 sm:col-span-2">
+                            <div class="pr-2">
+                                <p class="text-xs font-semibold text-amber-300 flex items-center gap-1.5">
+                                    <i class="fa-solid fa-lock text-[10px]"></i>
+                                    <span>Strict Allowlist-Only Mode</span>
+                                </p>
+                                <p class="text-[11px] text-slate-400">Only allow navigation to approved domains in the Safe Bookmarks / Allowlist below (blocks all other external sites & searches)</p>
+                            </div>
+                            <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                                <input type="checkbox" id="toggleAllowlistOnly" class="sr-only peer">
+                                <div class="w-10 h-5 bg-slate-800 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-amber-500"></div>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Blocked Domains Section -->
+                <div class="space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300">
+                            Blocked Domains (<span id="domainCountLabel">0</span>)
+                        </label>
+                        <button type="button" id="btnClearDomains" class="text-[11px] text-rose-400 hover:text-rose-300 transition">Clear All</button>
+                    </div>
+                    <form id="addDomainForm" class="flex gap-2">
+                        <input 
+                            type="text" 
+                            id="inputNewDomain" 
+                            placeholder="e.g., example-bad-site.com" 
+                            class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+                        >
+                        <button type="submit" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium px-4 py-2 rounded-xl transition shrink-0">
+                            Block Domain
+                        </button>
+                    </form>
+                    <div id="listBlockedDomains" class="bg-slate-950 border border-slate-800 rounded-xl p-3 max-h-28 overflow-y-auto flex flex-wrap gap-2">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+
+                <!-- Blocked Keywords / Bad Words Section -->
+                <div class="space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300">
+                            Blocked Keywords / Bad Words (<span id="keywordCountLabel">0</span>)
+                        </label>
+                        <button type="button" id="btnClearKeywords" class="text-[11px] text-rose-400 hover:text-rose-300 transition">Clear All</button>
+                    </div>
+                    <form id="addKeywordForm" class="flex gap-2">
+                        <input 
+                            type="text" 
+                            id="inputNewKeyword" 
+                            placeholder="Add a blocked word or phrase..." 
+                            class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+                        >
+                        <button type="submit" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium px-4 py-2 rounded-xl transition shrink-0">
+                            Block Word
+                        </button>
+                    </form>
+                    <div id="listBlockedKeywords" class="bg-slate-950 border border-slate-800 rounded-xl p-3 max-h-28 overflow-y-auto flex flex-wrap gap-2">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+
+                <!-- Approved Safe Bookmarks & Allowlist Manager -->
+                <div class="space-y-2.5">
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300">
+                        Approved Safe Bookmarks / Allowlist (<span id="bookmarkCountLabel">0</span>)
+                    </label>
+                    <form id="addBookmarkForm" class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <input 
+                            type="text" 
+                            id="inputNewBookmarkTitle" 
+                            placeholder="Site Title (e.g., Code.org)" 
+                            class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+                        >
+                        <input 
+                            type="text" 
+                            id="inputNewBookmarkUrl" 
+                            placeholder="URL (e.g., code.org)" 
+                            class="bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+                        >
+                        <button type="submit" class="bg-sky-600 hover:bg-sky-500 text-white text-xs font-medium px-4 py-2 rounded-xl transition">
+                            Add Safe Site
+                        </button>
+                    </form>
+                    <div id="listSafeBookmarks" class="bg-slate-950 border border-slate-800 rounded-xl p-3 max-h-28 overflow-y-auto flex flex-wrap gap-2">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="border-t border-slate-800 pt-3.5 flex items-center justify-between shrink-0">
+                <span class="text-[11px] text-slate-400">Changes apply immediately across the browser</span>
+                <button id="btnDoneSettings" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-5 py-2 rounded-xl transition">
+                    Save & Close
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================================
+         JAVASCRIPT: CUSTOMIZABLE SAFETY FILTER & BROWSER ENGINE
+    ========================================================================= -->
+    <script>
+        // ====================================================================
+        // 1. ACCOUNT, ADMIN & PER-ACCOUNT POLICY CONFIGURATION
+        // ====================================================================
+        const ACCOUNTS = [
+            {
+                username: "byte8b_dev",
+                password: "001593556s",
+                role: "admin"
+            }
+        ];
+
+        let currentUser = null; // Holds { username, role } when signed in, or null when guest
+
+        // Global default safety policy (applies to all accounts without a custom override)
+        const GLOBAL_POLICY = {
+            masterShield: true,
+            safeSearch: true,
+            domainFilter: true,
+            keywordFilter: true,
+            allowlistOnly: false,
+            blockedDomains: [
+                "bad-example.com",
+                "unsafe-site.org",
+                "malware-test.net",
+                // <-- PASTE MORE BLOCKED DOMAINS BELOW (e.g., "example.com",) -->
+            ],
+            blockedKeywords: [
+                "badword",
+                "profanity",
+                "curse",
+                "swearword",
+                "naughtyword",
+                "vulgar",
+                // <-- PASTE MORE BAD WORDS / BLOCKED KEYWORDS BELOW -->
+            ],
+            safeBookmarks: [
+                {
+                    title: "Wikipedia",
+                    desc: "Free online encyclopedia for research and learning",
+                    url: "https://en.m.wikipedia.org/wiki/Main_Page",
+                    icon: "fa-solid fa-book-open",
+                    color: "text-sky-400 bg-sky-500/10 border-sky-500/20"
+                },
+                {
+                    title: "MDN Web Docs",
+                    desc: "Official documentation for HTML, CSS, and JavaScript",
+                    url: "https://developer.mozilla.org/en-US/",
+                    icon: "fa-brands fa-mozilla",
+                    color: "text-indigo-400 bg-indigo-500/10 border-indigo-500/20"
+                },
+                {
+                    title: "W3Schools",
+                    desc: "Interactive web development tutorials and references",
+                    url: "https://www.w3schools.com/",
+                    icon: "fa-solid fa-code",
+                    color: "text-emerald-400 bg-emerald-500/10 border-emerald-500/20",
+                    blocksIframe: true
+                },
+                {
+                    title: "Python.org",
+                    desc: "Official Python programming language guides and docs",
+                    url: "https://www.python.org/",
+                    icon: "fa-brands fa-python",
+                    color: "text-amber-400 bg-amber-500/10 border-amber-500/20",
+                    blocksIframe: true
+                },
+                {
+                    title: "Scratch",
+                    desc: "Create stories, games, and animations with block coding",
+                    url: "https://scratch.mit.edu/",
+                    icon: "fa-solid fa-puzzle-piece",
+                    color: "text-orange-400 bg-orange-500/10 border-orange-500/20",
+                    blocksIframe: true
+                },
+                {
+                    title: "Khan Academy",
+                    desc: "Free courses in math, science, and computer programming",
+                    url: "https://www.khanacademy.org/",
+                    icon: "fa-solid fa-graduation-cap",
+                    color: "text-teal-400 bg-teal-500/10 border-teal-500/20",
+                    blocksIframe: true
+                }
+            ]
+        };
+
+        // Known popular domains that enforce X-Frame-Options / frame-ancestors
+        const FRAME_RESTRICTED_DOMAINS = [
+            "w3schools.com",
+            "scratch.mit.edu",
+            "khanacademy.org",
+            "python.org",
+            "github.com",
+            "youtube.com",
+            "codecademy.com",
+            "code.org"
+        ];
+
+        // Per-account policy overrides keyed by lowercase username (or "__GUEST__")
+        const ACCOUNT_POLICIES = {};
+
+        // Currently selected scope in the Admin modal ("__ALL__", "__GUEST__", or a username)
+        let selectedPolicyTarget = "__ALL__";
+
+        /**
+         * Creates a deep copy of a policy object so per-account edits don't mutate GLOBAL_POLICY.
+         */
+        function clonePolicy(source) {
+            return {
+                masterShield: source.masterShield,
+                safeSearch: source.safeSearch,
+                domainFilter: source.domainFilter,
+                keywordFilter: source.keywordFilter,
+                allowlistOnly: source.allowlistOnly,
+                blockedDomains: [...source.blockedDomains],
+                blockedKeywords: [...source.blockedKeywords],
+                safeBookmarks: source.safeBookmarks.map(b => ({ ...b }))
+            };
+        }
+
+        /**
+         * Returns the active safety policy for the currently signed-in user (or Guest).
+         */
+        function getEffectivePolicyForCurrentUser() {
+            const key = currentUser ? currentUser.username.toLowerCase() : "__GUEST__";
+            return ACCOUNT_POLICIES[key] || GLOBAL_POLICY;
+        }
+
+        /**
+         * Returns the policy object currently being edited in the Admin modal.
+         * If editing a specific account that doesn't have an override yet, clones GLOBAL_POLICY on write.
+         */
+        function getEditableTargetPolicy(createIfMissing = false) {
+            if (selectedPolicyTarget === "__ALL__") {
+                return GLOBAL_POLICY;
+            }
+            const key = selectedPolicyTarget === "__GUEST__" ? "__GUEST__" : selectedPolicyTarget.toLowerCase();
+            if (!ACCOUNT_POLICIES[key] && createIfMissing) {
+                ACCOUNT_POLICIES[key] = clonePolicy(GLOBAL_POLICY);
+            }
+            return ACCOUNT_POLICIES[key] || GLOBAL_POLICY;
+        }
+
+        // ====================================================================
+        // 2. SAFETY EVALUATION & URL HELPERS
+        // ====================================================================
+        const settingsModal = document.getElementById('settingsModal');
+        const btnOpenSettings = document.getElementById('btnOpenSettings');
+        const btnQuickAddFilter = document.getElementById('btnQuickAddFilter');
+        const btnCloseSettings = document.getElementById('btnCloseSettings');
+        const btnDoneSettings = document.getElementById('btnDoneSettings');
+        const settingsLockIcon = document.getElementById('settingsLockIcon');
+        const blockedSettingsLockIcon = document.getElementById('blockedSettingsLockIcon');
+
+        function evaluateSafety(rawInput) {
+            const cleaned = rawInput.trim();
+            if (!cleaned) return { blocked: false, reason: "", matchedRule: "" };
+
+            const activePolicy = getEffectivePolicyForCurrentUser();
+
+            // If Admin turned off the Master Safety Shield for this account/global, allow everything
+            if (!activePolicy.masterShield) {
+                return { blocked: false, reason: "", matchedRule: "" };
+            }
+
+            // Extract hostname if input looks like a domain/URL
+            const possibleUrl = looksLikeUrl(cleaned) ? normalizeUrl(cleaned) : null;
+            let hostnameToCheck = cleaned.toLowerCase();
+
+            if (possibleUrl) {
+                try {
+                    hostnameToCheck = new URL(possibleUrl).hostname.toLowerCase();
+                } catch (e) {
+                    hostnameToCheck = cleaned.toLowerCase();
+                }
+            }
+
+            // 1. Strict Allowlist-Only Mode (if enabled for this user/global)
+            if (activePolicy.allowlistOnly) {
+                if (!possibleUrl) {
+                    return {
+                        blocked: true,
+                        reason: "Strict Allowlist-Only Mode is active for your account. General searches are disabled.",
+                        matchedRule: "Policy: Allowlist-Only Mode"
+                    };
+                }
+                const isAllowed = activePolicy.safeBookmarks.some(bm => {
+                    try {
+                        const bmHost = new URL(normalizeUrl(bm.url)).hostname.toLowerCase().replace(/^www\./, '');
+                        const cleanTargetHost = hostnameToCheck.replace(/^www\./, '');
+                        return cleanTargetHost === bmHost || cleanTargetHost.endsWith('.' + bmHost);
+                    } catch (e) {
+                        return false;
+                    }
+                });
+                if (!isAllowed) {
+                    return {
+                        blocked: true,
+                        reason: "This site is not on your account's Approved Safe Sites allowlist.",
+                        matchedRule: `Unapproved Domain: "${hostnameToCheck}"`
+                    };
+                }
+            }
+
+            // 2. Check against blockedKeywords (if Keyword Filter enabled)
+            if (activePolicy.keywordFilter) {
+                for (const kw of activePolicy.blockedKeywords) {
+                    const trimmedKw = kw.trim();
+                    if (!trimmedKw) continue;
+                    const escaped = trimmedKw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                    const regex = new RegExp(`\\b${escaped}\\b`, 'i');
+                    if (regex.test(cleaned)) {
+                        return {
+                            blocked: true,
+                            reason: "Your search query or URL contained a restricted keyword.",
+                            matchedRule: `Keyword: "${trimmedKw}"`
+                        };
+                    }
+                }
+            }
+
+            // 3. Check against blockedDomains (if Domain Filter enabled)
+            if (activePolicy.domainFilter) {
+                for (const domain of activePolicy.blockedDomains) {
+                    const trimmedDomain = domain.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+                    if (!trimmedDomain) continue;
+
+                    if (
+                        hostnameToCheck === trimmedDomain ||
+                        hostnameToCheck.endsWith('.' + trimmedDomain) ||
+                        cleaned.toLowerCase().includes(trimmedDomain)
+                    ) {
+                        return {
+                            blocked: true,
+                            reason: "This website domain is on your blocked sites list.",
+                            matchedRule: `Domain: "${trimmedDomain}"`
+                        };
+                    }
+                }
+            }
+
+            return { blocked: false, reason: "", matchedRule: "" };
+        }
+
+        /**
+         * Determines whether the user typed a web address or a general search phrase.
+         * Any input without a "." is treated as a Google search query.
+         */
+        function looksLikeUrl(input) {
+            if (!input.includes('.') || input.includes(' ')) return false;
+            if (/^https?:\/\//i.test(input)) return true;
+            // Matches domain patterns like example.com, sub.domain.org/path
+            return /^[a-zA-Z0-9-]+(\.[a-zA-Z0-9-]+)+(\/.*)?$/.test(input);
+        }
+
+        /**
+         * Ensures a URL has an https:// prefix.
+         */
+        function normalizeUrl(input) {
+            if (/^https?:\/\//i.test(input)) return input;
+            return 'https://' + input;
+        }
+
+        // ====================================================================
+        // 3. BROWSER NAVIGATION STATE & VIEWPORT CONTROLLER
+        // ====================================================================
+        const state = {
+            history: [],       // Array of entry objects: { type: 'home' | 'web' | 'blocked', url?: string, query?: string, rule?: string, reason?: string }
+            currentIndex: -1
+        };
+
+        // DOM Elements
+        const btnBack = document.getElementById('btnBack');
+        const btnForward = document.getElementById('btnForward');
+        const btnReload = document.getElementById('btnReload');
+        const btnHome = document.getElementById('btnHome');
+        const addressForm = document.getElementById('addressForm');
+        const addressInput = document.getElementById('addressInput');
+        const btnClearAddress = document.getElementById('btnClearAddress');
+        const addressSecurityIcon = document.getElementById('addressSecurityIcon');
+
+        // Views
+        const viewHome = document.getElementById('viewHome');
+        const viewWeb = document.getElementById('viewWeb');
+        const viewBlocked = document.getElementById('viewBlocked');
+
+        // Web View Elements
+        const webFrame = document.getElementById('webFrame');
+        const currentUrlLabel = document.getElementById('currentUrlLabel');
+        const externalOpenLink = document.getElementById('externalOpenLink');
+        const iframeLoader = document.getElementById('iframeLoader');
+        const btnFallbackHome = document.getElementById('btnFallbackHome');
+        const iframeBlockedOverlay = document.getElementById('iframeBlockedOverlay');
+        const overlayDomainName = document.getElementById('overlayDomainName');
+        const overlayLaunchBtn = document.getElementById('overlayLaunchBtn');
+        const btnOverlayGoHome = document.getElementById('btnOverlayGoHome');
+
+        // Blocked View Elements
+        const blockedReasonText = document.getElementById('blockedReasonText');
+        const blockedInputDisplay = document.getElementById('blockedInputDisplay');
+        const blockedRuleDisplay = document.getElementById('blockedRuleDisplay');
+        const btnBlockedGoHome = document.getElementById('btnBlockedGoHome');
+        const btnBlockedOpenSettings = document.getElementById('btnBlockedOpenSettings');
+
+        // Home Dashboard Elements
+        const homeSearchForm = document.getElementById('homeSearchForm');
+        const homeSearchInput = document.getElementById('homeSearchInput');
+        const bookmarksGrid = document.getElementById('bookmarksGrid');
+
+        /**
+         * Navigates to a raw user input (URL or search query) and records history.
+         */
+        function navigateToInput(rawInput) {
+            const trimmed = rawInput.trim();
+            if (!trimmed) {
+                navigateToEntry({ type: 'home' }, true);
+                return;
+            }
+
+            // Run Safety Filter first
+            const safetyResult = evaluateSafety(trimmed);
+            if (safetyResult.blocked) {
+                navigateToEntry({
+                    type: 'blocked',
+                    query: trimmed,
+                    reason: safetyResult.reason,
+                    rule: safetyResult.matchedRule
+                }, true);
+                return;
+            }
+
+            // Build target URL (Direct URL vs Google Search when input has no ".")
+            const activePolicy = getEffectivePolicyForCurrentUser();
+            let targetUrl = '';
+            if (looksLikeUrl(trimmed)) {
+                targetUrl = normalizeUrl(trimmed);
+            } else {
+                const encoded = encodeURIComponent(trimmed);
+                const safeParam = activePolicy.safeSearch ? '&safe=active' : '';
+                targetUrl = `https://www.google.com/search?igu=1&q=${encoded}${safeParam}`;
+            }
+
+            navigateToEntry({
+                type: 'web',
+                url: targetUrl
+            }, true);
+        }
+
+        /**
+         * Renders a specific browser state entry and optionally pushes to history.
+         */
+        function navigateToEntry(entry, pushHistory = true) {
+            if (pushHistory) {
+                // Truncate forward history if navigating from middle of stack
+                if (state.currentIndex < state.history.length - 1) {
+                    state.history = state.history.slice(0, state.currentIndex + 1);
+                }
+                state.history.push(entry);
+                state.currentIndex = state.history.length - 1;
+            }
+
+            updateNavButtons();
+
+            // Hide all views first
+            viewHome.classList.add('hidden');
+            viewWeb.classList.add('hidden');
+            viewBlocked.classList.add('hidden');
+
+            if (entry.type === 'home') {
+                viewHome.classList.remove('hidden');
+                addressInput.value = '';
+                btnClearAddress.classList.add('hidden');
+                addressSecurityIcon.className = 'text-emerald-400 mr-2.5 shrink-0 text-xs';
+                addressSecurityIcon.innerHTML = '<i class="fa-solid fa-shield-halved"></i>';
+                webFrame.src = 'about:blank';
+            } 
+            else if (entry.type === 'web') {
+                viewWeb.classList.remove('hidden');
+                addressInput.value = entry.url;
+                btnClearAddress.classList.remove('hidden');
+                addressSecurityIcon.className = 'text-emerald-400 mr-2.5 shrink-0 text-xs';
+                addressSecurityIcon.innerHTML = '<i class="fa-solid fa-lock"></i>';
+
+                currentUrlLabel.textContent = entry.url;
+                externalOpenLink.href = entry.url;
+
+                // Check if this domain blocks iframe embedding
+                let hostname = '';
+                try {
+                    hostname = new URL(entry.url).hostname.toLowerCase().replace(/^www\./, '');
+                } catch (e) {}
+
+                const isFrameRestricted = FRAME_RESTRICTED_DOMAINS.some(
+                    d => hostname === d || hostname.endsWith('.' + d)
+                );
+
+                if (isFrameRestricted) {
+                    iframeLoader.classList.add('hidden');
+                    webFrame.src = 'about:blank';
+                    overlayDomainName.textContent = hostname || entry.url;
+                    overlayLaunchBtn.href = entry.url;
+                    iframeBlockedOverlay.classList.remove('hidden');
+                } else {
+                    iframeBlockedOverlay.classList.add('hidden');
+                    iframeLoader.classList.remove('hidden');
+                    webFrame.src = entry.url;
+                }
+            } 
+            else if (entry.type === 'blocked') {
+                viewBlocked.classList.remove('hidden');
+                addressInput.value = entry.query;
+                btnClearAddress.classList.remove('hidden');
+                addressSecurityIcon.className = 'text-rose-400 mr-2.5 shrink-0 text-xs';
+                addressSecurityIcon.innerHTML = '<i class="fa-solid fa-ban"></i>';
+
+                blockedReasonText.textContent = entry.reason;
+                blockedInputDisplay.textContent = entry.query;
+                blockedRuleDisplay.textContent = entry.rule;
+                webFrame.src = 'about:blank';
+            }
+        }
+
+        function updateNavButtons() {
+            btnBack.disabled = state.currentIndex <= 0;
+            btnForward.disabled = state.currentIndex >= state.history.length - 1;
+        }
+
+        // Hide iframe loading bar when frame finishes loading
+        webFrame.addEventListener('load', () => {
+            iframeLoader.classList.add('hidden');
+        });
+
+        // Navigation Button Listeners
+        btnBack.addEventListener('click', () => {
+            if (state.currentIndex > 0) {
+                state.currentIndex--;
+                navigateToEntry(state.history[state.currentIndex], false);
+            }
+        });
+
+        btnForward.addEventListener('click', () => {
+            if (state.currentIndex < state.history.length - 1) {
+                state.currentIndex++;
+                navigateToEntry(state.history[state.currentIndex], false);
+            }
+        });
+
+        btnReload.addEventListener('click', () => {
+            const current = state.history[state.currentIndex];
+            if (!current) return;
+            if (current.type === 'web') {
+                // Re-verify safety in case user just added a rule
+                navigateToInput(current.url);
+            } else if (current.type === 'blocked') {
+                navigateToInput(current.query);
+            } else {
+                navigateToEntry({ type: 'home' }, false);
+            }
+        });
+
+        btnHome.addEventListener('click', () => navigateToEntry({ type: 'home' }, true));
+        btnFallbackHome.addEventListener('click', () => navigateToEntry({ type: 'home' }, true));
+        btnOverlayGoHome.addEventListener('click', () => navigateToEntry({ type: 'home' }, true));
+        btnBlockedGoHome.addEventListener('click', () => navigateToEntry({ type: 'home' }, true));
+
+        // Address Bar Form Submit & Input Handling
+        addressForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            navigateToInput(addressInput.value);
+        });
+
+        addressInput.addEventListener('input', () => {
+            if (addressInput.value.length > 0) {
+                btnClearAddress.classList.remove('hidden');
+            } else {
+                btnClearAddress.classList.add('hidden');
+            }
+        });
+
+        addressInput.addEventListener('focus', () => {
+            addressInput.select();
+        });
+
+        btnClearAddress.addEventListener('click', () => {
+            addressInput.value = '';
+            btnClearAddress.classList.add('hidden');
+            addressInput.focus();
+        });
+
+        // Home Search Form Submit
+        homeSearchForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            navigateToInput(homeSearchInput.value);
+        });
+
+        // Render Curated Safe Bookmarks for current user's effective policy
+        function renderBookmarks() {
+            const activePolicy = getEffectivePolicyForCurrentUser();
+            bookmarksGrid.innerHTML = '';
+            activePolicy.safeBookmarks.forEach(bm => {
+                const card = document.createElement('button');
+                card.type = 'button';
+                card.className = 'group bg-slate-900 hover:bg-slate-800/90 border border-slate-800 hover:border-emerald-500/40 rounded-2xl p-4 text-left transition flex items-start gap-3.5 shadow-sm';
+                const extBadge = bm.blocksIframe
+                    ? '<span class="text-[10px] text-slate-500 group-hover:text-emerald-400 flex items-center gap-1 shrink-0"><i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i></span>'
+                    : '<i class="fa-solid fa-chevron-right text-[10px] text-slate-600 group-hover:text-emerald-400 transition"></i>';
+                card.innerHTML = `
+                    <div class="w-10 h-10 rounded-xl border ${bm.color} flex items-center justify-center shrink-0 text-base group-hover:scale-105 transition">
+                        <i class="${bm.icon}"></i>
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center justify-between gap-2">
+                            <h3 class="font-semibold text-sm text-white group-hover:text-emerald-300 transition truncate">${escapeHtml(bm.title)}</h3>
+                            ${extBadge}
+                        </div>
+                        <p class="text-xs text-slate-400 mt-1 line-clamp-2 leading-relaxed">${escapeHtml(bm.desc)}</p>
+                    </div>
+                `;
+                card.addEventListener('click', () => navigateToInput(bm.url));
+                bookmarksGrid.appendChild(card);
+            });
+        }
+
+        // ====================================================================
+        // 4. FILTER SETTINGS MODAL LOGIC (GLOBAL & PER-ACCOUNT)
+        // ====================================================================
+        const policyTargetSelect = document.getElementById('policyTargetSelect');
+        const policyScopeDesc = document.getElementById('policyScopeDesc');
+        const activeScopeBadge = document.getElementById('activeScopeBadge');
+        const customOverrideBanner = document.getElementById('customOverrideBanner');
+        const btnResetAccountPolicy = document.getElementById('btnResetAccountPolicy');
+
+        const toggleMasterShield = document.getElementById('toggleMasterShield');
+        const toggleSafeSearch = document.getElementById('toggleSafeSearch');
+        const toggleDomainFilter = document.getElementById('toggleDomainFilter');
+        const toggleKeywordFilter = document.getElementById('toggleKeywordFilter');
+        const toggleAllowlistOnly = document.getElementById('toggleAllowlistOnly');
+
+        const headerShieldBadge = document.getElementById('headerShieldBadge');
+        const headerShieldDot = document.getElementById('headerShieldDot');
+        const headerShieldText = document.getElementById('headerShieldText');
+
+        const totalRulesBadge = document.getElementById('totalRulesBadge');
+        const domainCountLabel = document.getElementById('domainCountLabel');
+        const keywordCountLabel = document.getElementById('keywordCountLabel');
+        const bookmarkCountLabel = document.getElementById('bookmarkCountLabel');
+        const listBlockedDomains = document.getElementById('listBlockedDomains');
+        const listBlockedKeywords = document.getElementById('listBlockedKeywords');
+        const listSafeBookmarks = document.getElementById('listSafeBookmarks');
+
+        const addDomainForm = document.getElementById('addDomainForm');
+        const inputNewDomain = document.getElementById('inputNewDomain');
+        const btnClearDomains = document.getElementById('btnClearDomains');
+
+        const addKeywordForm = document.getElementById('addKeywordForm');
+        const inputNewKeyword = document.getElementById('inputNewKeyword');
+        const btnClearKeywords = document.getElementById('btnClearKeywords');
+
+        const addBookmarkForm = document.getElementById('addBookmarkForm');
+        const inputNewBookmarkTitle = document.getElementById('inputNewBookmarkTitle');
+        const inputNewBookmarkUrl = document.getElementById('inputNewBookmarkUrl');
+
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        function updateShieldHeaderBadge() {
+            const activePolicy = getEffectivePolicyForCurrentUser();
+            if (!activePolicy.masterShield) {
+                headerShieldBadge.className = 'hidden xl:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-500/10 border border-rose-500/25 text-rose-400 text-xs font-medium transition';
+                headerShieldDot.className = 'w-2 h-2 rounded-full bg-rose-400';
+                headerShieldText.textContent = 'Safety Shield Paused';
+            } else if (activePolicy.allowlistOnly) {
+                headerShieldBadge.className = 'hidden xl:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/10 border border-amber-500/25 text-amber-300 text-xs font-medium transition';
+                headerShieldDot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+                headerShieldText.textContent = 'Strict Allowlist Mode';
+            } else {
+                headerShieldBadge.className = 'hidden xl:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-400 text-xs font-medium transition';
+                headerShieldDot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+                headerShieldText.textContent = 'Safety Shield Active';
+            }
+        }
+
+        function updateRuleCounters() {
+            // Top bar badge always reflects the current active user's policy
+            const currentActive = getEffectivePolicyForCurrentUser();
+            const activeRulesTotal = currentActive.blockedDomains.filter(d => d.trim()).length + currentActive.blockedKeywords.filter(k => k.trim()).length;
+            totalRulesBadge.textContent = activeRulesTotal;
+            updateShieldHeaderBadge();
+
+            // Modal counters reflect the currently selected target scope in the Admin modal
+            const targetPolicy = getEditableTargetPolicy(false);
+            domainCountLabel.textContent = targetPolicy.blockedDomains.filter(d => d.trim()).length;
+            keywordCountLabel.textContent = targetPolicy.blockedKeywords.filter(k => k.trim()).length;
+            bookmarkCountLabel.textContent = targetPolicy.safeBookmarks.length;
+        }
+
+        function populatePolicyTargetDropdown() {
+            const prevSelection = selectedPolicyTarget;
+            policyTargetSelect.innerHTML = `
+                <option value="__ALL__">🌐 All Accounts (Global Default)</option>
+                <option value="__GUEST__">👤 Guest (Signed-Out Users)${ACCOUNT_POLICIES["__GUEST__"] ? " ★ Custom" : ""}</option>
+            `;
+            ACCOUNTS.forEach(acc => {
+                const key = acc.username.toLowerCase();
+                const hasCustom = Boolean(ACCOUNT_POLICIES[key]);
+                const opt = document.createElement('option');
+                opt.value = acc.username;
+                opt.textContent = `${acc.role === 'admin' ? '👑' : '🧑'} ${acc.username} (${acc.role})${hasCustom ? ' ★ Custom' : ''}`;
+                policyTargetSelect.appendChild(opt);
+            });
+
+            // Restore selection if still valid
+            const exists = Array.from(policyTargetSelect.options).some(o => o.value === prevSelection);
+            selectedPolicyTarget = exists ? prevSelection : "__ALL__";
+            policyTargetSelect.value = selectedPolicyTarget;
+        }
+
+        function syncModalControlsToSelectedTarget() {
+            const targetPolicy = getEditableTargetPolicy(false);
+            toggleMasterShield.checked = targetPolicy.masterShield;
+            toggleSafeSearch.checked = targetPolicy.safeSearch;
+            toggleDomainFilter.checked = targetPolicy.domainFilter;
+            toggleKeywordFilter.checked = targetPolicy.keywordFilter;
+            toggleAllowlistOnly.checked = targetPolicy.allowlistOnly;
+
+            if (selectedPolicyTarget === "__ALL__") {
+                activeScopeBadge.textContent = "All Accounts (Global)";
+                policyScopeDesc.textContent = "Editing default global safety rules applied to all accounts unless overridden.";
+                customOverrideBanner.classList.add('hidden');
+            } else {
+                const label = selectedPolicyTarget === "__GUEST__" ? "Guest Users" : selectedPolicyTarget;
+                const key = selectedPolicyTarget === "__GUEST__" ? "__GUEST__" : selectedPolicyTarget.toLowerCase();
+                const hasOverride = Boolean(ACCOUNT_POLICIES[key]);
+                activeScopeBadge.textContent = label;
+                policyScopeDesc.textContent = hasOverride
+                    ? `Custom rules active specifically for ${label}.`
+                    : `Currently inheriting Global Default rules. Any change below creates a custom policy for ${label}.`;
+
+                if (hasOverride) {
+                    customOverrideBanner.classList.remove('hidden');
+                } else {
+                    customOverrideBanner.classList.add('hidden');
+                }
+            }
+            renderFilterLists();
+        }
+
+        function renderFilterLists() {
+            updateRuleCounters();
+            const targetPolicy = getEditableTargetPolicy(false);
+
+            // Render Blocked Domains
+            listBlockedDomains.innerHTML = '';
+            if (targetPolicy.blockedDomains.length === 0) {
+                listBlockedDomains.innerHTML = '<span class="text-xs text-slate-500 italic">No blocked domains configured.</span>';
+            } else {
+                targetPolicy.blockedDomains.forEach((domain, idx) => {
+                    const chip = document.createElement('span');
+                    chip.className = 'inline-flex items-center gap-1.5 bg-slate-900 border border-slate-700 text-slate-200 text-xs font-mono px-2.5 py-1 rounded-lg';
+                    chip.innerHTML = `
+                        <span>${escapeHtml(domain)}</span>
+                        <button type="button" class="text-slate-500 hover:text-rose-400 transition" title="Remove">
+                            <i class="fa-solid fa-xmark text-[10px]"></i>
+                        </button>
+                    `;
+                    chip.querySelector('button').addEventListener('click', () => {
+                        const editable = getEditableTargetPolicy(true);
+                        editable.blockedDomains.splice(idx, 1);
+                        populatePolicyTargetDropdown();
+                        syncModalControlsToSelectedTarget();
+                    });
+                    listBlockedDomains.appendChild(chip);
+                });
+            }
+
+            // Render Blocked Keywords
+            listBlockedKeywords.innerHTML = '';
+            if (targetPolicy.blockedKeywords.length === 0) {
+                listBlockedKeywords.innerHTML = '<span class="text-xs text-slate-500 italic">No blocked keywords configured.</span>';
+            } else {
+                targetPolicy.blockedKeywords.forEach((kw, idx) => {
+                    const chip = document.createElement('span');
+                    chip.className = 'inline-flex items-center gap-1.5 bg-slate-900 border border-slate-700 text-slate-200 text-xs px-2.5 py-1 rounded-lg';
+                    chip.innerHTML = `
+                        <span>${escapeHtml(kw)}</span>
+                        <button type="button" class="text-slate-500 hover:text-rose-400 transition" title="Remove">
+                            <i class="fa-solid fa-xmark text-[10px]"></i>
+                        </button>
+                    `;
+                    chip.querySelector('button').addEventListener('click', () => {
+                        const editable = getEditableTargetPolicy(true);
+                        editable.blockedKeywords.splice(idx, 1);
+                        populatePolicyTargetDropdown();
+                        syncModalControlsToSelectedTarget();
+                    });
+                    listBlockedKeywords.appendChild(chip);
+                });
+            }
+
+            // Render Approved Safe Bookmarks / Allowlist
+            listSafeBookmarks.innerHTML = '';
+            if (targetPolicy.safeBookmarks.length === 0) {
+                listSafeBookmarks.innerHTML = '<span class="text-xs text-slate-500 italic">No safe bookmarks configured.</span>';
+            } else {
+                targetPolicy.safeBookmarks.forEach((bm, idx) => {
+                    const chip = document.createElement('span');
+                    chip.className = 'inline-flex items-center gap-1.5 bg-slate-900 border border-sky-500/30 text-sky-200 text-xs px-2.5 py-1 rounded-lg';
+                    chip.innerHTML = `
+                        <span class="font-medium">${escapeHtml(bm.title)}</span>
+                        <span class="text-slate-500 font-mono text-[10px]">(${escapeHtml(bm.url.replace(/^https?:\/\//, '').split('/')[0])})</span>
+                        <button type="button" class="text-slate-500 hover:text-rose-400 transition ml-1" title="Remove">
+                            <i class="fa-solid fa-xmark text-[10px]"></i>
+                        </button>
+                    `;
+                    chip.querySelector('button').addEventListener('click', () => {
+                        const editable = getEditableTargetPolicy(true);
+                        editable.safeBookmarks.splice(idx, 1);
+                        populatePolicyTargetDropdown();
+                        syncModalControlsToSelectedTarget();
+                        renderBookmarks();
+                    });
+                    listSafeBookmarks.appendChild(chip);
+                });
+            }
+        }
+
+        function openSettingsModal() {
+            // Require Admin privileges to open Filter Settings
+            if (!currentUser || currentUser.role !== 'admin') {
+                openAccountModal('Sign in with the Admin account (byte8b_dev) to unlock Safety Filter Settings.');
+                return;
+            }
+            populatePolicyTargetDropdown();
+            syncModalControlsToSelectedTarget();
+            settingsModal.classList.remove('hidden');
+        }
+
+        function closeSettingsModal() {
+            settingsModal.classList.add('hidden');
+            renderBookmarks();
+            updateRuleCounters();
+        }
+
+        policyTargetSelect.addEventListener('change', (e) => {
+            selectedPolicyTarget = e.target.value;
+            syncModalControlsToSelectedTarget();
+        });
+
+        btnResetAccountPolicy.addEventListener('click', () => {
+            if (selectedPolicyTarget === "__ALL__") return;
+            const key = selectedPolicyTarget === "__GUEST__" ? "__GUEST__" : selectedPolicyTarget.toLowerCase();
+            delete ACCOUNT_POLICIES[key];
+            populatePolicyTargetDropdown();
+            syncModalControlsToSelectedTarget();
+            renderBookmarks();
+        });
+
+        btnOpenSettings.addEventListener('click', openSettingsModal);
+        btnQuickAddFilter.addEventListener('click', openSettingsModal);
+        btnBlockedOpenSettings.addEventListener('click', openSettingsModal);
+        btnCloseSettings.addEventListener('click', closeSettingsModal);
+        btnDoneSettings.addEventListener('click', closeSettingsModal);
+        settingsModal.addEventListener('click', (e) => {
+            if (e.target === settingsModal) closeSettingsModal();
+        });
+
+        toggleMasterShield.addEventListener('change', (e) => {
+            const editable = getEditableTargetPolicy(true);
+            editable.masterShield = e.target.checked;
+            populatePolicyTargetDropdown();
+            syncModalControlsToSelectedTarget();
+        });
+
+        toggleSafeSearch.addEventListener('change', (e) => {
+            const editable = getEditableTargetPolicy(true);
+            editable.safeSearch = e.target.checked;
+            populatePolicyTargetDropdown();
+            syncModalControlsToSelectedTarget();
+        });
+
+        toggleDomainFilter.addEventListener('change', (e) => {
+            const editable = getEditableTargetPolicy(true);
+            editable.domainFilter = e.target.checked;
+            populatePolicyTargetDropdown();
+            syncModalControlsToSelectedTarget();
+        });
+
+        toggleKeywordFilter.addEventListener('change', (e) => {
+            const editable = getEditableTargetPolicy(true);
+            editable.keywordFilter = e.target.checked;
+            populatePolicyTargetDropdown();
+            syncModalControlsToSelectedTarget();
+        });
+
+        toggleAllowlistOnly.addEventListener('change', (e) => {
+            const editable = getEditableTargetPolicy(true);
+            editable.allowlistOnly = e.target.checked;
+            populatePolicyTargetDropdown();
+            syncModalControlsToSelectedTarget();
+        });
+
+        addDomainForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const val = inputNewDomain.value.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+            if (val) {
+                const editable = getEditableTargetPolicy(true);
+                if (!editable.blockedDomains.includes(val)) {
+                    editable.blockedDomains.push(val);
+                }
+                populatePolicyTargetDropdown();
+                syncModalControlsToSelectedTarget();
+            }
+            inputNewDomain.value = '';
+        });
+
+        btnClearDomains.addEventListener('click', () => {
+            const editable = getEditableTargetPolicy(true);
+            editable.blockedDomains.length = 0;
+            populatePolicyTargetDropdown();
+            syncModalControlsToSelectedTarget();
+        });
+
+        addKeywordForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const val = inputNewKeyword.value.trim().toLowerCase();
+            if (val) {
+                const editable = getEditableTargetPolicy(true);
+                if (!editable.blockedKeywords.includes(val)) {
+                    editable.blockedKeywords.push(val);
+                }
+                populatePolicyTargetDropdown();
+                syncModalControlsToSelectedTarget();
+            }
+            inputNewKeyword.value = '';
+        });
+
+        btnClearKeywords.addEventListener('click', () => {
+            const editable = getEditableTargetPolicy(true);
+            editable.blockedKeywords.length = 0;
+            populatePolicyTargetDropdown();
+            syncModalControlsToSelectedTarget();
+        });
+
+        addBookmarkForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const title = inputNewBookmarkTitle.value.trim();
+            const rawUrl = inputNewBookmarkUrl.value.trim();
+            if (title && rawUrl) {
+                const editable = getEditableTargetPolicy(true);
+                editable.safeBookmarks.push({
+                    title: title,
+                    desc: "Admin-approved safe learning & browsing resource",
+                    url: normalizeUrl(rawUrl),
+                    icon: "fa-solid fa-globe",
+                    color: "text-emerald-400 bg-emerald-500/10 border-emerald-500/20"
+                });
+                inputNewBookmarkTitle.value = '';
+                inputNewBookmarkUrl.value = '';
+                populatePolicyTargetDropdown();
+                syncModalControlsToSelectedTarget();
+                renderBookmarks();
+            }
+        });
+
+        // ====================================================================
+        // 5. ACCOUNT SYSTEM & ADMIN AUTHENTICATION LOGIC
+        // ====================================================================
+        const accountModal = document.getElementById('accountModal');
+        const btnAccountMenu = document.getElementById('btnAccountMenu');
+        const btnCloseAccountModal = document.getElementById('btnCloseAccountModal');
+        const accountBtnIcon = document.getElementById('accountBtnIcon');
+        const accountBtnLabel = document.getElementById('accountBtnLabel');
+        const adminRoleBadge = document.getElementById('adminRoleBadge');
+
+        const accountAlertBox = document.getElementById('accountAlertBox');
+        const accountAlertIcon = document.getElementById('accountAlertIcon');
+        const accountAlertText = document.getElementById('accountAlertText');
+
+        const accountProfileView = document.getElementById('accountProfileView');
+        const accountAuthView = document.getElementById('accountAuthView');
+        const profileAvatar = document.getElementById('profileAvatar');
+        const profileUsername = document.getElementById('profileUsername');
+        const profileRoleTag = document.getElementById('profileRoleTag');
+        const profileDescription = document.getElementById('profileDescription');
+        const adminQuickActions = document.getElementById('adminQuickActions');
+        const btnProfileOpenFilter = document.getElementById('btnProfileOpenFilter');
+        const btnSignOut = document.getElementById('btnSignOut');
+
+        const tabSignIn = document.getElementById('tabSignIn');
+        const tabRegister = document.getElementById('tabRegister');
+        const signInForm = document.getElementById('signInForm');
+        const registerForm = document.getElementById('registerForm');
+        const loginUsername = document.getElementById('loginUsername');
+        const loginPassword = document.getElementById('loginPassword');
+        const regUsername = document.getElementById('regUsername');
+        const regPassword = document.getElementById('regPassword');
+
+        function showAccountAlert(message, type = 'error') {
+            accountAlertBox.classList.remove('hidden', 'bg-rose-500/10', 'border-rose-500/30', 'text-rose-300', 'bg-emerald-500/10', 'border-emerald-500/30', 'text-emerald-300', 'bg-amber-500/10', 'border-amber-500/30', 'text-amber-300');
+            if (type === 'success') {
+                accountAlertBox.classList.add('bg-emerald-500/10', 'border-emerald-500/30', 'text-emerald-300');
+                accountAlertIcon.className = 'fa-solid fa-circle-check';
+            } else if (type === 'info') {
+                accountAlertBox.classList.add('bg-amber-500/10', 'border-amber-500/30', 'text-amber-300');
+                accountAlertIcon.className = 'fa-solid fa-lock';
+            } else {
+                accountAlertBox.classList.add('bg-rose-500/10', 'border-rose-500/30', 'text-rose-300');
+                accountAlertIcon.className = 'fa-solid fa-circle-exclamation';
+            }
+            accountAlertText.textContent = message;
+        }
+
+        function hideAccountAlert() {
+            accountAlertBox.classList.add('hidden');
+        }
+
+        function updateAccountUI() {
+            const isAdmin = currentUser && currentUser.role === 'admin';
+
+            if (!currentUser) {
+                accountBtnLabel.textContent = 'Sign In';
+                accountBtnIcon.className = 'fa-solid fa-user text-sky-400';
+                adminRoleBadge.classList.add('hidden');
+                settingsLockIcon.classList.remove('hidden');
+                blockedSettingsLockIcon.classList.remove('hidden');
+            } else {
+                accountBtnLabel.textContent = currentUser.username;
+                if (isAdmin) {
+                    accountBtnIcon.className = 'fa-solid fa-crown text-amber-400';
+                    adminRoleBadge.classList.remove('hidden');
+                    settingsLockIcon.classList.add('hidden');
+                    blockedSettingsLockIcon.classList.add('hidden');
+                } else {
+                    accountBtnIcon.className = 'fa-solid fa-user-check text-emerald-400';
+                    adminRoleBadge.classList.add('hidden');
+                    settingsLockIcon.classList.remove('hidden');
+                    blockedSettingsLockIcon.classList.remove('hidden');
+                }
+            }
+            // Refresh active rules, shield badge, and bookmarks for the newly active account
+            updateRuleCounters();
+            renderBookmarks();
+        }
+
+        function openAccountModal(infoMessage = '') {
+            hideAccountAlert();
+            if (infoMessage) {
+                showAccountAlert(infoMessage, 'info');
+            }
+
+            if (currentUser) {
+                accountAuthView.classList.add('hidden');
+                accountProfileView.classList.remove('hidden');
+
+                profileAvatar.textContent = currentUser.username.charAt(0).toUpperCase();
+                profileUsername.textContent = currentUser.username;
+
+                if (currentUser.role === 'admin') {
+                    profileAvatar.className = 'w-12 h-12 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center text-white font-bold text-lg shrink-0';
+                    profileRoleTag.textContent = 'Admin';
+                    profileRoleTag.className = 'text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30';
+                    profileDescription.textContent = 'Full Safety Shield & Filter Management Access';
+                    adminQuickActions.classList.remove('hidden');
+                } else {
+                    profileAvatar.className = 'w-12 h-12 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center text-white font-bold text-lg shrink-0';
+                    profileRoleTag.textContent = 'Standard User';
+                    profileRoleTag.className = 'text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/30';
+                    profileDescription.textContent = 'Protected Safe Browsing Mode';
+                    adminQuickActions.classList.add('hidden');
+                }
+            } else {
+                accountProfileView.classList.add('hidden');
+                accountAuthView.classList.remove('hidden');
+                switchAuthTab('signin');
+            }
+
+            accountModal.classList.remove('hidden');
+        }
+
+        function closeAccountModal() {
+            accountModal.classList.add('hidden');
+            hideAccountAlert();
+        }
+
+        function switchAuthTab(mode) {
+            hideAccountAlert();
+            if (mode === 'signin') {
+                tabSignIn.className = 'py-1.5 text-xs font-semibold rounded-lg bg-slate-800 text-white transition';
+                tabRegister.className = 'py-1.5 text-xs font-semibold rounded-lg text-slate-400 hover:text-slate-200 transition';
+                signInForm.classList.remove('hidden');
+                registerForm.classList.add('hidden');
+            } else {
+                tabRegister.className = 'py-1.5 text-xs font-semibold rounded-lg bg-slate-800 text-white transition';
+                tabSignIn.className = 'py-1.5 text-xs font-semibold rounded-lg text-slate-400 hover:text-slate-200 transition';
+                registerForm.classList.remove('hidden');
+                signInForm.classList.add('hidden');
+            }
+        }
+
+        btnAccountMenu.addEventListener('click', () => openAccountModal());
+        btnCloseAccountModal.addEventListener('click', closeAccountModal);
+        accountModal.addEventListener('click', (e) => {
+            if (e.target === accountModal) closeAccountModal();
+        });
+
+        tabSignIn.addEventListener('click', () => switchAuthTab('signin'));
+        tabRegister.addEventListener('click', () => switchAuthTab('register'));
+
+        signInForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const uname = loginUsername.value.trim();
+            const pwd = loginPassword.value;
+
+            const matched = ACCOUNTS.find(acc => acc.username.toLowerCase() === uname.toLowerCase() && acc.password === pwd);
+            if (!matched) {
+                showAccountAlert('Invalid username or password. Please try again.', 'error');
+                return;
+            }
+
+            currentUser = { username: matched.username, role: matched.role };
+            loginUsername.value = '';
+            loginPassword.value = '';
+            updateAccountUI();
+            openAccountModal();
+            showAccountAlert(`Welcome back, ${currentUser.username}!`, 'success');
+        });
+
+        registerForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const uname = regUsername.value.trim();
+            const pwd = regPassword.value;
+
+            if (ACCOUNTS.some(acc => acc.username.toLowerCase() === uname.toLowerCase())) {
+                showAccountAlert('That username is already taken. Choose another one.', 'error');
+                return;
+            }
+
+            const newAccount = { username: uname, password: pwd, role: 'user' };
+            ACCOUNTS.push(newAccount);
+            currentUser = { username: newAccount.username, role: newAccount.role };
+            regUsername.value = '';
+            regPassword.value = '';
+            updateAccountUI();
+            openAccountModal();
+            showAccountAlert(`Account created! Signed in as ${currentUser.username}.`, 'success');
+        });
+
+        btnSignOut.addEventListener('click', () => {
+            currentUser = null;
+            updateAccountUI();
+            closeSettingsModal();
+            openAccountModal();
+            showAccountAlert('You have been signed out.', 'info');
+        });
+
+        btnProfileOpenFilter.addEventListener('click', () => {
+            closeAccountModal();
+            openSettingsModal();
+        });
+
+        // ====================================================================
+        // 6. INITIALIZE APPLICATION ON LOAD
+        // ====================================================================
+        window.addEventListener('DOMContentLoaded', () => {
+            renderBookmarks();
+            updateRuleCounters();
+            updateAccountUI();
+            navigateToEntry({ type: 'home' }, true);
+        });
+    </script>
+</body>
+</html>

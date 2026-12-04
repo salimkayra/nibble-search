@@ -1068,7 +1068,9 @@ def check_code(code: str, filename: str = "") -> List[Diagnostic]:
             stripped = text.strip()
             if stripped.startswith("//"):
                 continue
-            if re.search(r"\bvar\s+[A-Za-z_$]", stripped):
+            unquoted = re.sub(r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'', '""', stripped)
+            unquoted = unquoted.split("//", 1)[0]
+            if re.search(r"\bvar\s+[A-Za-z_$]", unquoted):
                 diags.append(
                     Diagnostic(
                         level="info",
@@ -1076,7 +1078,7 @@ def check_code(code: str, filename: str = "") -> List[Diagnostic]:
                         message="Consider using 'const' or 'let' instead of 'var'.",
                     )
                 )
-            if re.search(r"(?<![=!])==(?!=)", stripped):
+            if re.search(r"(?<![=!])==(?!=)", unquoted):
                 diags.append(
                     Diagnostic(
                         level="info",

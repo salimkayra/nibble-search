@@ -49,7 +49,18 @@ python3 -m nibble_search
 
 Optional flags / environment variables:
 - `--state-file /path/to/state.json` (or `NIBBLE_SEARCH_STATE`) — store accounts & policies in a custom file.
+- `--verbose-js` — print third-party webpage JavaScript console logs to the terminal (quiet by default).
 - `--version` — print app version.
+
+Linux runtime libraries (if Qt WebEngine reports missing `.so` files such as `libatomic.so.1` or `libxcb-cursor.so.0`):
+
+```bash
+# Rocky Linux / RHEL / Fedora
+sudo dnf install libatomic xcb-util-cursor xcb-util-wm xcb-util-keysyms xcb-util-renderutil
+
+# Ubuntu / Debian
+sudo apt install libatomic1 libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-render-util0
+```
 
 Default config file location:
 - **Linux:** `~/.local/share/nibble-search/state.json` (respects `XDG_DATA_HOME`)
@@ -77,9 +88,12 @@ python3 -m unittest discover -s tests -v
 
 ## GitHub Pages Site (`docs/`)
 
-The `docs/` folder contains a static documentation and offline coding-reference website (zero external CDNs, zero iframes, and no download wrappers—meant for repository overview, browsing HTML/CSS/JS/Python guides, and teacher/IT review).
+The `docs/` folder contains two self-contained static pages (zero external CDNs, zero iframes, and no download wrappers):
 
-To publish it on GitHub Pages:
+- `docs/index.html` — Project documentation, searchable offline coding guides, and teacher/IT security review checklist.
+- `docs/app.html` — Lightweight **HTML Web Edition** with local Safety Shield URL/search filtering, SafeSearch launching in normal browser tabs, first-run local Admin passcode protection (`localStorage` + salted SHA-256 via Web Crypto), offline Coding Helper chat, and diff-confirmed browser scratchpad editor.
+
+To publish on GitHub Pages:
 
 1. Push this repository to GitHub.
 2. Open **Settings → Pages**.
